@@ -1,0 +1,267 @@
+/* section 基础重置 */
+
+:root {
+    --message-list-max-width: 840px;
+    --message-list-padding-horizontal: 44px;
+}
+
+@media (max-width: 1023px) {
+    :root {
+        --message-list-max-width: 712px;
+        --message-list-padding-horizontal: 36px;
+    }
+}
+
+* {
+    -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+    height: 100%;
+    margin: 0;
+}
+
+html {
+    background-color: var(--dsw-alias-bg-base);
+}
+
+body {
+    position: relative;
+    overflow: hidden;
+    word-break: break-word;
+    font-family: var(--dsw-font-family);
+    font-size: var(--ds-font-size-m);
+    color: var(--dsw-alias-label-primary);
+    background-color: var(--dsw-alias-bg-base);
+    -webkit-text-size-adjust: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: 'kern';
+
+    --scroll-color: rgba(0, 0, 0, 0.16);
+    --scroll-color-hover: rgba(0, 0, 0, 0.26);
+}
+
+body.dark {
+    color-scheme: dark;
+}
+
+body[data-ds-dark-theme] {
+    --scroll-color: rgba(255, 255, 255, 0.24);
+    --scroll-color-hover: rgba(255, 255, 255, 0.34);
+}
+
+/* 主题切换帧禁用过渡，避免整页颜色一起渐变 */
+body.change-theme *,
+body.change-theme *::before,
+body.change-theme *::after {
+    transition: none !important;
+}
+
+/* section WashUI 主题映射：组件跟随 chat-demo 的 dsw 设计变量 */
+
+body {
+    --wa_font_family: var(--dsw-font-family);
+    --wa_color_canvas: var(--dsw-alias-bg-base);
+    --wa_color_surface: var(--dsw-alias-bg-base);
+    --wa_color_dialog: var(--dsw-alias-bg-layer-2);
+    --wa_color_dialog_line: var(--dsw-alias-border-l2);
+    --wa_color_text: var(--dsw-alias-label-primary);
+    --wa_color_text_muted: var(--dsw-alias-label-secondary);
+    --wa_color_text_subtle: var(--dsw-alias-label-tertiary);
+    --wa_color_text_faint: var(--dsw-alias-label-caption);
+    --wa_color_on_text: var(--dsw-static-neutral-bluish-00);
+    --wa_color_soft: var(--dsw-alias-interactive-bg-hover);
+    --wa_color_hover: var(--dsw-alias-interactive-bg-hover);
+    --wa_color_active: var(--dsw-alias-interactive-bg-active);
+    --wa_color_field: var(--dsw-specific-login-input);
+    --wa_color_line: var(--dsw-alias-border-l2);
+    --wa_color_line_strong: var(--dsw-alias-border-l3);
+    --wa_color_scroll: var(--scroll-color);
+    --wa_color_highlight: var(--dsw-static-blue-500);
+    --wa_color_on_highlight: var(--dsw-static-neutral-bluish-00);
+    --wa_color_accent: var(--dsw-static-blue-500);
+    --wa_color_on_accent: var(--dsw-static-neutral-bluish-00);
+    --wa_color_accent_text: var(--dsw-static-blue-500);
+    --wa_color_accent_soft: var(--dsw-static-blue-50);
+    --wa_color_primary_hover: var(--dsw-static-blue-450);
+    --wa_color_focus_ring: var(--dsw-static-blue-300);
+    --wa_color_danger: var(--dsw-alias-state-error-primary);
+    --wa_color_danger_soft: var(--dsw-alias-interactive-bg-hover-danger);
+    --wa_color_danger_hover: var(--dsw-alias-interactive-bg-hover-danger);
+    --wa_color_danger_text: var(--dsw-alias-state-error-primary);
+    --wa_color_glass: var(--dsw-alias-bg-layer-2);
+    --wa_color_mask: rgba(0, 0, 0, 0.36);
+    --wa_shadow_dialog:
+        0 0 1px 0 rgba(0, 0, 0, 0.2), 0 0 4px 0 rgba(0, 0, 0, 0.02),
+        0 12px 32px 0 rgba(0, 0, 0, 0.08);
+    --wa_duration_fast: 0.15s;
+    --wa_duration_base: 0.2s;
+    --wa_duration_medium: 0.24s;
+    --wa_duration_slow: 0.34s;
+    --wa_ease_out: cubic-bezier(0.2, 0.9, 0.3, 1);
+    --wa_ease_spring: cubic-bezier(0.3, 1.2, 0.5, 1);
+}
+
+body[data-ds-dark-theme] {
+    --wa_color_accent: var(--dsw-static-blue-450);
+    --wa_color_accent_text: var(--dsw-static-blue-400);
+    --wa_color_highlight: var(--dsw-static-blue-450);
+    --wa_color_accent_soft: var(--dsw-static-blue-900);
+    --wa_color_primary_hover: var(--dsw-static-blue-500);
+    --wa_color_mask: rgba(0, 0, 0, 0.6);
+    --wa_color_glass: var(--dsw-alias-bg-layer-2);
+}
+
+/* section WashUI 局部修正 */
+
+/* 单选框选中圆点跟随主题强调色，而不是正文色 */
+.wa_radio.on,
+.wa_radio.on:hover:not(:disabled) {
+    color: var(--dsw-alias-brand-primary);
+}
+
+/* 圆点改为绝对居中，避免 grid 在缩放与高 DPI 下产生视觉偏移 */
+.wa_radio_dot {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+}
+
+/* WashUI 弹框与源项目 Modal 的留白对齐 */
+
+/* section 滚动条 */
+
+/* WashUI 基础样式在精确指针设备上设置了 scrollbar-width: thin，
+   会屏蔽下面的 WebKit 自定义滚动条；这里恢复 auto 让伪元素生效 */
+@media (hover: hover) and (pointer: fine) {
+    * {
+        scrollbar-width: auto;
+        scrollbar-color: auto;
+    }
+
+    html {
+        scrollbar-width: none;
+    }
+}
+
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+}
+
+::-webkit-scrollbar-thumb {
+    border-radius: 4px;
+    background-color: var(--scroll-color);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scroll-color-hover);
+}
+
+/* 移动端隐藏滚动条，保留滚动能力 */
+@media not all and (min-width: 768px) {
+    * {
+        scrollbar-width: none;
+    }
+
+    ::-webkit-scrollbar {
+        width: 0;
+        height: 0;
+    }
+}
+
+/* section 通用动画 */
+
+@keyframes vcd_fade_up {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+
+@keyframes vcd_fade_in {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes vcd_pop_in {
+    from {
+        opacity: 0;
+        transform: scale(0.88);
+    }
+}
+
+@keyframes vcd_spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes vcd_dot {
+    0%,
+    100% {
+        opacity: 0.3;
+    }
+
+    33%,
+    66% {
+        opacity: 1;
+    }
+}
+
+@keyframes vcd_shimmer {
+    from {
+        background-position: 100% 0;
+    }
+
+    to {
+        background-position: 0 0;
+    }
+}
+
+@keyframes vcd_pulse {
+    0% {
+        transform: scale(1);
+        animation-timing-function: ease-out;
+    }
+
+    40% {
+        transform: scale(1.3);
+        animation-timing-function: linear;
+    }
+
+    60% {
+        transform: scale(1.3);
+        animation-timing-function: ease-out;
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+/* section 移动端视口 */
+
+@media not all and (min-width: 768px) {
+    html,
+    body {
+        height: 100%;
+        overflow: hidden;
+        overscroll-behavior-y: none;
+    }
+}
+

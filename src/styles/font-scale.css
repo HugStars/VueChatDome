@@ -1,0 +1,65 @@
+/* section 字号缩放：由设置页写入 --chat-font-scale */
+
+body {
+    --chat-font-scale: 1;
+}
+
+.ds-markdown {
+    font-size: calc(16px * var(--chat-font-scale));
+    line-height: calc(28px * var(--chat-font-scale));
+}
+
+.ds-markdown h1 {
+    font-size: calc(24px * var(--chat-font-scale));
+    line-height: calc(34px * var(--chat-font-scale));
+}
+
+.ds-markdown h2 {
+    font-size: calc(22px * var(--chat-font-scale));
+    line-height: calc(32px * var(--chat-font-scale));
+}
+
+.ds-markdown h3 {
+    font-size: calc(20px * var(--chat-font-scale));
+    line-height: calc(30px * var(--chat-font-scale));
+}
+
+.ds-markdown h4 {
+    font-size: calc(16px * var(--chat-font-scale));
+    line-height: calc(28px * var(--chat-font-scale));
+}
+
+.ds-markdown h5,
+.ds-markdown h6 {
+    font-size: calc(16px * var(--chat-font-scale));
+    line-height: calc(28px * var(--chat-font-scale));
+}
+
+.ds-markdown th {
+    font-size: calc(15px * var(--chat-font-scale));
+    line-height: calc(25px * var(--chat-font-scale));
+}
+
+.ds-markdown td {
+    font-size: calc(15px * var(--chat-font-scale));
+    line-height: calc(25px * var(--chat-font-scale));
+}
+
+.ds-markdown li::marker {
+    line-height: calc(28px * var(--chat-font-scale));
+}
+
+.ds-think-content .ds-markdown {
+    font-size: calc(14px * var(--chat-font-scale));
+    line-height: calc(24px * var(--chat-font-scale));
+}
+
+.ds-think-content .ds-markdown h1,
+.ds-think-content .ds-markdown h2,
+.ds-think-content .ds-markdown h3,
+.ds-think-content .ds-markdown h4,
+.ds-think-content .ds-markdown h5,
+.ds-think-content .ds-markdown h6 {
+    font-size: calc(14px * var(--chat-font-scale));
+    line-height: calc(24px * var(--chat-font-scale));
+}
