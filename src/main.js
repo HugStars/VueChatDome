@@ -1,0 +1,47 @@
+import { createApp } from 'vue'
+import { initTheme } from 'wash-ui'
+
+import 'wash-ui/style.css'
+import './styles/theme.css'
+import './styles/global.css'
+import './styles/markdown.css'
+import './styles/highlight.css'
+import './styles/thinking.css'
+import './styles/settings.css'
+import './styles/font-scale.css'
+import 'katex/dist/katex.min.css'
+
+import App from './App.vue'
+import router from './router/index.js'
+
+// 读取保存的主题偏好，首屏直接使用，避免 auto 造成的短暂闪白
+const savedPreference = (() => {
+    try {
+        return localStorage.getItem('vue-chat-dome:theme-preference')
+    } catch {
+        return null
+    }
+})()
+
+const initialTheme = savedPreference === 'light' || savedPreference === 'dark'
+    ? savedPreference
+    : 'auto'
+
+// WashUI 组件在各处按需导入，这里只初始化主题，避免 createUi 全局注册全部组件
+initTheme(initialTheme, 'vue-chat-dome:wa-theme')
+
+const app = createApp(App)
+
+app.use(router)
+
+// 生产构建启用离线缓存；开发环境不注册，避免干扰热更新
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {
+            // 注册失败不影响正常在线使用
+        })
+    })
+}
+
+app.mount(document.body)
+document.getElementById('app-loading')?.remove()
