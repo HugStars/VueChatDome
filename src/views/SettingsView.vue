@@ -475,21 +475,13 @@
             </template>
 
             <template v-if="dialogHasFooter" #footer>
-                <template v-if="dialog === 'proxy'">
-                    <AppButton variant="line" size="sm" @click="closeDialog">{{ t('cancel') }}</AppButton>
-                    <AppButton variant="primary" size="sm" @click="confirmDialog">
-                        {{ t('confirm') }}
-                    </AppButton>
-                </template>
-                <template v-else-if="dialog === 'update'">
-                    <AppButton variant="line" size="sm" @click="closeDialog">{{ t('close') }}</AppButton>
-                    <AppButton
-                        v-if="updateMeta.reload"
-                        variant="primary"
-                        size="sm"
-                        @click="reloadPage"
-                    >{{ t('settingsReloadUpdate') }}</AppButton>
-                </template>
+                <AppButton variant="line" size="sm" @click="closeDialog">{{ t('close') }}</AppButton>
+                <AppButton
+                    v-if="updateMeta.reload"
+                    variant="primary"
+                    size="sm"
+                    @click="reloadPage"
+                >{{ t('settingsReloadUpdate') }}</AppButton>
             </template>
         </AppDialog>
 
@@ -753,8 +745,17 @@ const thinkingValue = computed({
     },
     set: (index) => Settings.setThinkingHeight(THINKING_STEPS[index] ?? 480)
 })
-const dialogHasFooter = computed(() => dialog.value === 'proxy' || dialog.value === 'update')
+const dialogHasFooter = computed(() => dialog.value === 'update')
 const proxyDraft = ref({ ...Settings.state.proxy })
+
+// 代理设置修改后立即生效并持久化
+watch(
+    proxyDraft,
+    (value) => {
+        Settings.setProxy(value)
+    },
+    { deep: true }
+)
 
 /**
  * 创建一条空白 API 配置表单
@@ -1188,23 +1189,6 @@ const onDialogUpdate = (open) => {
     if (!open) {
         closeDialog()
     }
-}
-
-const confirmDialog = () => {
-    if (dialog.value === 'proxy') {
-        const value = proxyDraft.value
-        if (value.enabled && !value.base.trim()) {
-            toast.danger(t('settingsProxyBaseRequired'))
-            return
-        }
-        if (value.enabled && value.mode === 'template' && !/\{(url|raw)\}/.test(value.base)) {
-            toast.danger(t('settingsProxyTemplateRequired'))
-            return
-        }
-        Settings.setProxy(value)
-        toast.success(t('settingsProxySaved'))
-    }
-    closeDialog()
 }
 
 const fetchModels = async () => {
