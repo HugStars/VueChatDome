@@ -230,6 +230,7 @@ export const zh = {
     settingsVisitCount: '访问次数 {count}',
     settingsVisitLoading: '访问次数加载中…',
     settingsVisitUnavailable: '访问次数暂不可用',
+    settingsDeployTime: '部署时间 {time}',
     settingsAiDisclaimer: '内容由AI生成，请仔细甄别，并合法使用',
     statsTotalTokens: '总 tokens',
     statsPromptTokens: '输入',

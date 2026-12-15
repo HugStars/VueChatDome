@@ -144,6 +144,9 @@
                         <span v-else>
                             {{ Visits.state.failed ? t('settingsVisitUnavailable') : t('settingsVisitLoading') }}
                         </span>
+                        <span v-if="deployTimeLabel">
+                            {{ t('settingsDeployTime', { time: deployTimeLabel }) }}
+                        </span>
                         <span class="settings_footer_disclaimer">
                             {{ t('settingsAiDisclaimer') }}
                         </span>
@@ -979,6 +982,18 @@ const visitLabel = computed(() => (
         : Visits.state.count.toLocaleString(Settings.state.locale)
 ))
 
+/** 格式化打包时写入的部署时间 */
+const formatDeployTime = (value) => {
+    const date = new Date(value)
+    if (Number.isNaN(date.getTime())) {
+        return ''
+    }
+    const pad = (part) => String(part).padStart(2, '0')
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} `
+        + `${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+const deployTimeLabel = formatDeployTime(__BUILD_TIME__)
+
 const usage = computed(() => {
     const sessions = Chat.state.sessions
     const messages = sessions.reduce((total, session) => total + session.messages.length, 0)
@@ -1369,8 +1384,6 @@ const toggleQuickTheme = () => {
 .settings_footer_disclaimer {
     max-width: 340px;
     margin-top: 2px;
-    font-size: 11px;
-    line-height: 16px;
 }
 
 .font_preview_card {
