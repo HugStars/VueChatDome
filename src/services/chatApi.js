@@ -265,12 +265,26 @@ export const streamChat = async ({
         stream: true,
         ...(includeUsage ? { stream_options: { include_usage: true } } : {})
     })
-    const request = (includeUsage) => fetch(url, {
-        method: 'POST',
-        headers,
-        body: requestBody(includeUsage),
-        signal
-    })
+    const request = async (includeUsage) => {
+        try {
+            return await fetch(url, {
+                method: 'POST',
+                headers,
+                body: requestBody(includeUsage),
+                signal
+            })
+        } catch (error) {
+            // 标记错误发生在建立请求阶段，便于区分跨域拦截与流式中断
+            if (error && typeof error === 'object' && error.name !== 'AbortError') {
+                try {
+                    error.phase = 'request'
+                } catch {
+                    // 不可扩展的错误对象忽略标记
+                }
+            }
+            throw error
+        }
+    }
 
     let response = await request(true)
     if (!response.ok && response.status === 400) {

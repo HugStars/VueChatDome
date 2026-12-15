@@ -279,6 +279,57 @@ const buildApiMessages = (session, assistantId, prefix = '', locale = '') => {
     return limited
 }
 
+/** 流式连接中断类错误的文案匹配 */
+const NETWORK_ERROR_PATTERN = /failed to fetch|network\s*error|networkerror|load failed|fetch failed|stream unavailable|network connection|socket|econn|body stream|terminated|chunked/i
+
+/**
+ * 清理错误详情，去掉 HTML 标签并限制长度
+ * @param {string} message 原始错误信息
+ * @returns {string} 处理后的错误详情
+ */
+const cleanErrorDetail = (message) => String(message ?? '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 240)
+
+/**
+ * 根据错误类型生成用户可读的提示配置
+ * @param {unknown} error 捕获的错误
+ * @param {{ proxyEnabled?: boolean }} [options] 请求上下文
+ * @returns {{ key: string, detail: string, action?: string }} 提示配置
+ */
+const describeRequestError = (error, options = {}) => {
+    const message = error instanceof Error ? error.message : String(error ?? '')
+    const detail = cleanErrorDetail(message)
+    const status = typeof error?.status === 'number' ? error.status : null
+    if (/stream unavailable/i.test(message)) {
+        return { key: 'apiStreamInterrupted', detail: '' }
+    }
+    if (status === 401 || status === 403) {
+        return { key: 'apiAuthFailed', detail, action: 'apiKey' }
+    }
+    if (status === 429) {
+        return { key: 'apiRateLimited', detail }
+    }
+    if (status === 408 || status === 502 || status === 503 || status === 504 || status === 524) {
+        return { key: 'apiGatewayError', detail: `HTTP ${status}` }
+    }
+    if (status !== null) {
+        return { key: 'apiRequestFailed', detail }
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        return { key: 'apiNetworkOffline', detail: '' }
+    }
+    if (error?.phase === 'request' && !options.proxyEnabled) {
+        return { key: 'apiCorsBlocked', detail: '' }
+    }
+    if (error?.phase === 'request' || error instanceof TypeError || NETWORK_ERROR_PATTERN.test(message)) {
+        return { key: 'apiStreamInterrupted', detail: '' }
+    }
+    return { key: 'apiRequestFailed', detail }
+}
+
 /**
  * 启动一条真实的流式回复
  * @param {object} session 会话
@@ -409,13 +460,10 @@ const runRealStream = (session, message, version, prompt, settings, options = {}
             return
         }
         message.status = 'error'
-        const detail = error instanceof Error ? error.message : String(error)
-        version.notice = {
-            key: 'apiRequestFailed',
-            detail: detail.slice(0, 240),
-            action: error?.status === 401 || error?.status === 403 ? 'apiKey' : undefined
-        }
-        toast.danger(translate('apiRequestFailed'))
+        version.notice = describeRequestError(error, {
+            proxyEnabled: Boolean(settings.state.proxy?.enabled)
+        })
+        toast.danger(translate(version.notice.key))
         delete state.streaming[session.id]
         streams.delete(session.id)
         session.updatedAt = Date.now()

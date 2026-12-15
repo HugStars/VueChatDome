@@ -1238,9 +1238,15 @@ const fetchModels = async () => {
         apiForm.value.selectedModels = selected.length > 0 ? selected : [models[0]]
         toast.success(t('settingsApiFetchSuccess', { count: models.length }))
     } catch (error) {
-        toast.danger(t('settingsApiFetchFailed', {
-            message: error instanceof Error ? error.message : String(error)
-        }))
+        const message = error instanceof Error ? error.message : String(error)
+        if (error instanceof TypeError || /failed to fetch|networkerror|load failed/i.test(message)) {
+            const key = Settings.state.proxy.enabled
+                ? 'settingsApiFetchNetworkFailed'
+                : 'apiCorsBlocked'
+            toast.danger(t(key))
+        } else {
+            toast.danger(t('settingsApiFetchFailed', { message }))
+        }
     } finally {
         fetchingModels.value = false
     }
