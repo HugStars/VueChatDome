@@ -65,6 +65,12 @@
                 justify-items: center;
                 gap: 10px;
                 background: var(--loading-bg);
+                transition: opacity 0.18s ease-out;
+            }
+
+            .app-loading-leave {
+                opacity: 0;
+                pointer-events: none;
             }
 
             .app-loading-track {

@@ -44,4 +44,18 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 }
 
 app.mount(document.body)
-document.getElementById('app-loading')?.remove()
+
+// 首次渲染很快时浏览器可能来不及绘制加载条，至少保留一小段时间再淡出
+const loader = document.getElementById('app-loading')
+if (loader) {
+    const remaining = Math.max(0, 320 - performance.now())
+    if (remaining === 0) {
+        loader.remove()
+    } else {
+        document.body.appendChild(loader)
+        window.setTimeout(() => {
+            loader.classList.add('app-loading-leave')
+            window.setTimeout(() => loader.remove(), 180)
+        }, remaining)
+    }
+}
