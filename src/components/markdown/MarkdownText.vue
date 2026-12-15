@@ -7,6 +7,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { stripSpecialTokens } from '../../utils/specialTokens.js'
 
 const props = defineProps({
     value: {
@@ -15,5 +16,6 @@ const props = defineProps({
     }
 })
 
-const lines = computed(() => props.value.split(/\r?\n/))
+// 清理历史消息里残留的模型控制标记（如 <｜begin▁of▁sentence｜>）
+const lines = computed(() => stripSpecialTokens(props.value).split(/\r?\n/))
 </script>

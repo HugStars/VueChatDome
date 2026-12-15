@@ -1,5 +1,6 @@
 import { buildProxyUrl } from './proxy.js'
 import { calculateUsageCost } from '../utils/tokenStats.js'
+import { stripSpecialTokens } from '../utils/specialTokens.js'
 
 /** 接口错误，携带 HTTP 状态码 */
 export class ChatApiError extends Error {
@@ -42,6 +43,82 @@ export const normalizeUsage = (usage, connection = null) => {
     }
     result.cost = calculateUsageCost(result, connection)
     return result
+}
+
+/** 内联思考标记：部分网关把思考内容混在正文里返回 */
+const THINK_OPEN_TAGS = ['<|think|>', '<|begin_of_think|>', ' thinking']
+const THINK_CLOSE_TAGS = ['<|/think|>', '<|end_of_think|>', '</think>']
+
+/**
+ * 创建正文 / 思考拆分器，标记可能被拆在多个流式数据块里
+ * @param {{ onDelta: (text: string) => void, onReasoning: (text: string) => void }} handlers 输出回调
+ * @returns {{ push: (text: string) => void, flush: () => void }} 拆分器
+ */
+const createInlineThinkSplitter = ({ onDelta, onReasoning }) => {
+    let buffer = ''
+    let thinking = false
+
+    const tags = () => (thinking ? THINK_CLOSE_TAGS : THINK_OPEN_TAGS)
+
+    /** 末尾可能是半个标记时先保留，避免把标记拆开输出 */
+    const holdback = () => {
+        const max = Math.max(...tags().map((tag) => tag.length)) - 1
+        const lower = buffer.toLowerCase()
+        for (let length = Math.min(max, lower.length); length > 0; length -= 1) {
+            const tail = lower.slice(-length)
+            if (tags().some((tag) => tag.toLowerCase().startsWith(tail))) {
+                return length
+            }
+        }
+        return 0
+    }
+
+    const emit = (text) => {
+        if (!text) {
+            return
+        }
+        if (thinking) {
+            onReasoning(text)
+        } else {
+            onDelta(text)
+        }
+    }
+
+    const drain = (final = false) => {
+        while (buffer) {
+            const lower = buffer.toLowerCase()
+            let index = -1
+            let matched = ''
+            for (const tag of tags()) {
+                const found = lower.indexOf(tag.toLowerCase())
+                if (found >= 0 && (index < 0 || found < index)) {
+                    index = found
+                    matched = tag
+                }
+            }
+            if (index < 0) {
+                const keep = final ? 0 : holdback()
+                emit(buffer.slice(0, buffer.length - keep))
+                buffer = buffer.slice(buffer.length - keep)
+                return
+            }
+            emit(buffer.slice(0, index))
+            buffer = buffer.slice(index + matched.length)
+            thinking = !thinking
+        }
+    }
+
+    return {
+        push(text) {
+            buffer += text
+            drain()
+        },
+        flush() {
+            drain(true)
+            emit(buffer)
+            buffer = ''
+        }
+    }
 }
 
 /**
@@ -142,7 +219,7 @@ export const generateTitle = async ({
     }
     const data = await response.json()
     const raw = data.choices?.[0]?.message?.content ?? ''
-    return String(raw)
+    return stripSpecialTokens(raw)
         .replace(/^["'“”‘’\s]+|["'“”‘’\s。.!！?？]+$/g, '')
         .replace(/\s+/g, ' ')
         .slice(0, 24)
@@ -220,6 +297,12 @@ export const streamChat = async ({
     let usage = null
     let finishReason = ''
 
+    // * 部分网关把思考内容混在正文里返回，这里按标记拆分；标记可能跨数据块
+    const splitter = createInlineThinkSplitter({
+        onDelta: (text) => onDelta(stripSpecialTokens(text)),
+        onReasoning: (text) => onReasoning(stripSpecialTokens(text))
+    })
+
     const handleBlock = (block) => {
         const payload = parseSseBlock(block)
         if (!payload) {
@@ -228,10 +311,10 @@ export const streamChat = async ({
         const choice = payload.choices?.[0]
         const delta = choice?.delta
         if (delta?.reasoning_content) {
-            onReasoning(delta.reasoning_content)
+            onReasoning(stripSpecialTokens(delta.reasoning_content))
         }
         if (delta?.content) {
-            onDelta(delta.content)
+            splitter.push(delta.content)
         }
         if (choice?.finish_reason) {
             finishReason = choice.finish_reason
@@ -257,5 +340,6 @@ export const streamChat = async ({
     if (buffer.trim()) {
         handleBlock(buffer)
     }
+    splitter.flush()
     return { usage, finishReason }
 }
