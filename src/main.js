@@ -15,10 +15,13 @@ import App from './App.vue'
 import router from './router/index.js'
 import { useChatStore } from './stores/chat.js'
 
+const THEME_STORAGE_KEY = 'vue-chat-dome:theme-preference'
+const WA_THEME_STORAGE_KEY = 'vue-chat-dome:wa-theme'
+
 // 读取保存的主题偏好，首屏直接使用，避免 auto 造成的短暂闪白
 const savedPreference = (() => {
     try {
-        return localStorage.getItem('vue-chat-dome:theme-preference')
+        return localStorage.getItem(THEME_STORAGE_KEY)
     } catch {
         return null
     }
@@ -28,8 +31,17 @@ const initialTheme = savedPreference === 'light' || savedPreference === 'dark'
     ? savedPreference
     : 'auto'
 
+// * 默认跟随系统；清理 WashUI 旧主题缓存，避免首屏沿用旧的 light/dark
+if (initialTheme === 'auto') {
+    try {
+        localStorage.removeItem(WA_THEME_STORAGE_KEY)
+    } catch {
+        // 存储不可用时忽略
+    }
+}
+
 // WashUI 组件在各处按需导入，这里只初始化主题，避免 createUi 全局注册全部组件
-initTheme(initialTheme, 'vue-chat-dome:wa-theme')
+initTheme(initialTheme, WA_THEME_STORAGE_KEY)
 
 const app = createApp(App)
 
