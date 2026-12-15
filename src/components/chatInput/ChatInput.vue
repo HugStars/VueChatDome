@@ -20,6 +20,7 @@
                 :disabled="false"
                 :autofocus="!isMobile"
                 @keydown="onKeydown"
+                @input="resetHistory"
                 @paste="onPaste"
             />
             <div class="mirror" aria-hidden="true">{{ `${draft.text}\n` }}</div>
@@ -80,7 +81,7 @@ import DraftAttachments from './DraftAttachments.vue'
 import DragMask from './DragMask.vue'
 import { useFileDrop } from './useFileDrop.js'
 import { useTranslate } from '../../i18n/index.js'
-import { useChatStore } from '../../stores/chat.js'
+import { useChatStore, getMessageText } from '../../stores/chat.js'
 import { useIsMobile } from '../../composables/useViewport.js'
 import { useDraftsStore } from '../../stores/drafts.js'
 import { getExtension } from '../../utils/format.js'
@@ -245,6 +246,98 @@ const onPaste = (event) => {
 
 const dragging = useFileDrop(addFiles)
 
+// section 输入历史（上下箭头）
+
+const historyIndex = ref(-1)
+const historyCaret = ref(-1)
+let historyDraft = ''
+
+/** 当前会话里已发送的用户消息，按时间顺序 */
+const history = computed(() => {
+    if (!props.sessionId) {
+        return []
+    }
+    const session = Chat.state.sessions.find((item) => item.id === props.sessionId)
+    return (session?.messages ?? [])
+        .filter((message) => message.role === 'user')
+        .map((message) => getMessageText(message))
+        .filter((text) => text.trim())
+})
+
+const resetHistory = () => {
+    historyIndex.value = -1
+    historyCaret.value = -1
+    historyDraft = ''
+}
+
+/** 写入历史文本并把光标放到末尾 */
+const applyHistoryText = (value) => {
+    draft.text = value
+    nextTick(() => {
+        const textarea = textareaRef.value
+        if (!textarea) {
+            return
+        }
+        const end = textarea.value.length
+        textarea.focus({ preventScroll: true })
+        textarea.setSelectionRange(end, end)
+        historyCaret.value = end
+    })
+}
+
+/**
+ * 上下箭头浏览历史
+ * @param {-1 | 1} direction -1 上一条，1 下一条
+ * @returns {boolean} 是否已处理
+ */
+const navigateHistory = (direction) => {
+    const textarea = textareaRef.value
+    const list = history.value
+    if (!textarea || list.length === 0 || textarea.selectionStart !== textarea.selectionEnd) {
+        return false
+    }
+    const text = draft.text
+    const caret = textarea.selectionStart
+    const atStart = caret === 0
+    const atEnd = caret === text.length
+    // 只有光标仍停留在我们设置的位置时，才允许连续切换历史
+    const followingHistory = historyIndex.value !== -1 && caret === historyCaret.value
+    if (direction < 0) {
+        // 只有光标位于最开头（或正在浏览历史）时才切换，避免抢占多行 / 自动换行时的光标移动
+        if (!atStart && !followingHistory) {
+            resetHistory()
+            return false
+        }
+        if (historyIndex.value === -1) {
+            historyDraft = text
+            historyIndex.value = list.length - 1
+        } else if (historyIndex.value > 0) {
+            historyIndex.value -= 1
+        } else {
+            return false
+        }
+        applyHistoryText(list[historyIndex.value])
+    } else {
+        // 只有光标位于最末尾（或正在浏览历史）时才切换
+        if (!atEnd && !followingHistory) {
+            resetHistory()
+            return false
+        }
+        if (historyIndex.value === -1) {
+            return false
+        }
+        if (historyIndex.value < list.length - 1) {
+            historyIndex.value += 1
+            applyHistoryText(list[historyIndex.value])
+        } else {
+            historyIndex.value = -1
+            historyCaret.value = -1
+            applyHistoryText(historyDraft)
+        }
+    }
+    return true
+}
+
 // section 发送与停止
 
 const send = () => {
@@ -270,6 +363,7 @@ const send = () => {
     }
     draft.text = ''
     draft.attachments = []
+    resetHistory()
     if (!isMobile.value) {
         nextTick(() => {
             textareaRef.value?.focus({ preventScroll: true })
@@ -286,7 +380,19 @@ const stop = () => {
 }
 
 const onKeydown = (event) => {
-    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+    if (event.isComposing) {
+        return
+    }
+    const plain = !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey
+    if (plain && event.key === 'ArrowUp' && navigateHistory(-1)) {
+        event.preventDefault()
+        return
+    }
+    if (plain && event.key === 'ArrowDown' && navigateHistory(1)) {
+        event.preventDefault()
+        return
+    }
+    if (event.key === 'Enter' && !event.shiftKey) {
         event.preventDefault()
         send()
     }
