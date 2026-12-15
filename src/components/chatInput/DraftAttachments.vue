@@ -43,6 +43,7 @@
                 :status="item.status"
                 :error="item.error"
                 :link="item.link"
+                :on-open="item.textContent ? () => openPreview(item) : null"
                 :on-retry="item.status === 'error' && item.retryable
                     ? () => $emit('retry', item.id)
                     : null"
@@ -56,6 +57,8 @@
 import { AppIcon } from 'wash-ui'
 import FileCard from '../base/FileCard.vue'
 import { useTranslate } from '../../i18n/index.js'
+import { useCodePreviewStore } from '../../stores/codePreview.js'
+import { getExtension } from '../../utils/format.js'
 
 defineProps({
     items: {
@@ -67,6 +70,18 @@ defineProps({
 defineEmits(['retry', 'remove'])
 
 const t = useTranslate()
+const Code = useCodePreviewStore()
+
+/**
+ * 在代码预览面板打开文本附件
+ * @param {object} item 附件
+ */
+const openPreview = (item) => {
+    Code.show({
+        code: item.textContent,
+        language: getExtension(item.name).toLowerCase() || 'text'
+    })
+}
 
 const retryLabel = (item) =>
     t('uploadRetry', { message: item.error || t('uploadFileStatusFailed') })

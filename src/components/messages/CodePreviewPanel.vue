@@ -15,7 +15,7 @@
         </header>
         <iframe
             class="preview_frame"
-            :srcdoc="Code.state.code"
+            :srcdoc="srcdoc"
             sandbox="allow-scripts allow-forms allow-modals"
             :title="t('codePreviewTitle')"
         />
@@ -23,12 +23,51 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import IconAction from '../base/IconAction.vue'
 import { useTranslate } from '../../i18n/index.js'
 import { useCodePreviewStore } from '../../stores/codePreview.js'
 
 const t = useTranslate()
 const Code = useCodePreviewStore()
+
+/**
+ * 转义 HTML 特殊字符
+ * @param {string} text 原文本
+ * @returns {string} 转义结果
+ */
+const escapeHtml = (text) => String(text ?? '').replace(/[&<>"]/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;'
+}[char]))
+
+// HTML 直接渲染；其他文本（JS、JSON、Markdown 等）以等宽纯文本展示
+const srcdoc = computed(() => {
+    if (/^html?$/i.test(Code.state.language)) {
+        return Code.state.code
+    }
+    return `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+body {
+    margin: 0;
+    padding: 16px;
+    font: 13px/1.7 ui-monospace, Consolas, 'Courier New', monospace;
+    color: #1f2329;
+    background: #fff;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+pre { margin: 0; font: inherit; }
+</style>
+</head>
+<body><pre>${escapeHtml(Code.state.code)}</pre></body>
+</html>`
+})
 </script>
 
 <style scoped>

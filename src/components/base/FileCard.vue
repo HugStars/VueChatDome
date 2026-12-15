@@ -4,7 +4,7 @@
         :class="{
             editable: !!onRemove,
             failed: status === 'error' && (onRemove || onRetry),
-            clickable: status === 'error' ? !!onRetry : !!link
+            clickable: status === 'error' ? !!onRetry : (!!link || !!onOpen)
         }"
         :title="cardTitle"
         @click="onCardClick"
@@ -71,6 +71,10 @@ const props = defineProps({
     link: {
         type: Object,
         default: null
+    },
+    onOpen: {
+        type: Function,
+        default: null
     }
 })
 
@@ -99,7 +103,9 @@ const onCardClick = () => {
     if (props.status === 'error' && props.onRetry) {
         emit('retry')
         props.onRetry()
+        return
     }
+    props.onOpen?.()
 }
 </script>
 
