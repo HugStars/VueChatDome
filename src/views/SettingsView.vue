@@ -1250,13 +1250,19 @@ const reloadPage = () => {
     window.location.reload()
 }
 
+/** 优先沿浏览器历史返回；直接打开设置页时回退到聊天页或设置主页 */
 const goBack = () => {
+    const back = router.options.history.state?.back
+    if (typeof back === 'string') {
+        router.back()
+        return
+    }
     if (route.name !== 'settings') {
-        router.push({ name: 'settings' })
+        router.replace({ name: 'settings' })
         return
     }
     const activeId = Chat.state.activeId
-    router.push(activeId
+    router.replace(activeId
         ? { name: 'chat-session', params: { sessionId: activeId } }
         : { name: 'chat' })
 }
