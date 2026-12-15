@@ -1,13 +1,24 @@
 <template>
     <div class="session_view">
-        <MobileHeader v-if="isMobile" :title="title" />
+        <MobileHeader
+            v-if="isMobile"
+            :title="title"
+            :nav-items="messageListRef?.navItems ?? []"
+            :active-nav-id="messageListRef?.activeNavId ?? ''"
+            @navigate="scrollToMessage"
+        />
         <div v-else class="session_header">
             <div class="session_title" :class="{ with_collapsed_sider: siderCollapsed }">
                 {{ title }}
             </div>
         </div>
 
-        <MessageList :key="session.id" :session="session" :streaming="streaming">
+        <MessageList
+            ref="messageListRef"
+            :key="session.id"
+            :session="session"
+            :streaming="streaming"
+        >
             <div class="input_container">
                 <ChatInput :key="session.id" :session-id="session.id" />
             </div>
@@ -16,7 +27,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import MessageList from '../messages/MessageList.vue'
 import ChatInput from '../chatInput/ChatInput.vue'
 import MobileHeader from './MobileHeader.vue'
@@ -35,6 +46,15 @@ const props = defineProps({
 const t = useTranslate()
 const isMobile = useIsMobile()
 const title = computed(() => props.session.title || t('untitledChat'))
+const messageListRef = ref(null)
+
+/**
+ * 移动端顶部对话导航点击后滚动到对应消息
+ * @param {string} id 消息 ID
+ */
+const scrollToMessage = (id) => {
+    messageListRef.value?.scrollToMessage(id)
+}
 </script>
 
 <style scoped>

@@ -244,6 +244,8 @@ watch(
         updateActiveNav()
     }
 )
+
+defineExpose({ navItems, activeNavId, scrollToMessage })
 </script>
 
 <style scoped>
