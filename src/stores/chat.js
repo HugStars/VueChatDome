@@ -2,6 +2,7 @@ import { computed, reactive, watch } from 'vue'
 import { toast } from 'wash-ui'
 import { translate } from '../i18n/index.js'
 import { streamChat, generateTitle } from '../services/chatApi.js'
+import { readChatSessions, writeChatSessions } from '../services/chatStorage.js'
 import { truncate } from '../utils/format.js'
 import { stopSpeech } from '../utils/speech.js'
 import { createUsage } from '../utils/tokenStats.js'
@@ -21,12 +22,9 @@ const state = reactive({
 /** 每个会话的流式控制器：定时器与当前消息，切换会话时仍可继续生成 */
 const streams = new Map()
 
-const CHAT_STORAGE_KEY = 'vue-chat-dome:sessions'
-const ACTIVE_SESSION_KEY = 'vue-chat-dome:active-session'
-/** 单张图片 data URL 的持久化上限，避免撑爆 localStorage */
-const PERSIST_IMAGE_LIMIT = 1_200_000
 let persistTimer = null
 let persistBound = false
+let initPromise = null
 
 /**
  * 序列化附件：blob URL 刷新后会失效，优先保存 data URL
@@ -34,15 +32,14 @@ let persistBound = false
  * @returns {object} 可持久化的附件
  */
 const serializeFile = (file) => {
-    const dataUrl = file.dataUrl && file.dataUrl.length <= PERSIST_IMAGE_LIMIT
-        ? file.dataUrl
-        : ''
-    const url = dataUrl || (file.url && !file.url.startsWith('blob:') ? file.url : null)
+    const dataUrl = file.dataUrl ?? ''
+    const externalUrl = !dataUrl && file.url && !file.url.startsWith('blob:') ? file.url : null
     return {
         ...file,
         dataUrl,
-        url,
-        link: url ? { href: url, target: '_blank', rel: 'noreferrer' } : null
+        // * 图片展示地址在恢复时由 dataUrl 补齐，持久化时同一份 base64 只存一次
+        url: file.isImage && dataUrl ? '' : externalUrl,
+        link: externalUrl ? { href: externalUrl, target: '_blank', rel: 'noreferrer' } : null
     }
 }
 
@@ -62,25 +59,14 @@ const serializeSessions = () => state.sessions.map((session) => ({
     }))
 }))
 
-/** 把当前会话写入 localStorage */
+/** 把当前会话按会话逐条写入 IndexedDB */
 const persistChat = () => {
     try {
-        localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify({
-            version: 1,
-            activeId: state.activeId,
-            sessions: serializeSessions()
-        }))
+        writeChatSessions(serializeSessions()).catch((error) => {
+            console.warn('[chat] 会话持久化失败', error)
+        })
     } catch (error) {
-        console.warn('[chat] 会话持久化失败', error)
-    }
-}
-
-/** 单独保存当前会话 ID，切换会话时无需序列化全部消息 */
-const persistActive = () => {
-    try {
-        localStorage.setItem(ACTIVE_SESSION_KEY, state.activeId ?? '')
-    } catch (error) {
-        console.warn('[chat] 当前会话保存失败', error)
+        console.warn('[chat] 会话序列化失败', error)
     }
 }
 
@@ -96,29 +82,33 @@ const schedulePersist = () => {
     }, 700)
 }
 
-/** 从 localStorage 恢复会话 */
-const restoreChat = () => {
+/** 从 IndexedDB 恢复会话；启动时不恢复上次打开的会话，总是从新对话开始 */
+const restoreChat = async () => {
     try {
-        const raw = localStorage.getItem(CHAT_STORAGE_KEY)
-        if (!raw) {
+        const sessions = await readChatSessions()
+        if (!Array.isArray(sessions)) {
             return
         }
-        const payload = JSON.parse(raw)
-        if (!Array.isArray(payload?.sessions)) {
-            return
-        }
-        state.sessions = payload.sessions.map((session) => ({
+        state.sessions = sessions.map((session) => ({
             ...session,
             messages: (session.messages ?? []).map((message) => ({
                 ...message,
-                status: message.status === 'streaming' ? 'stopped' : message.status
+                status: message.status === 'streaming' ? 'stopped' : message.status,
+                versions: (message.versions ?? []).map((version) => (version.files
+                    ? {
+                        ...version,
+                        files: version.files.map((file) => ({
+                            ...file,
+                            dataUrl: file.dataUrl ?? '',
+                            url: file.url || file.dataUrl || null
+                        }))
+                    }
+                    : version))
             }))
         }))
-        const savedActive = localStorage.getItem(ACTIVE_SESSION_KEY)
-        const restoredActive = savedActive !== null ? savedActive : payload.activeId
-        state.activeId = state.sessions.some((item) => item.id === restoredActive)
-            ? restoredActive
-            : null
+        sortSessions()
+        // * 刷新 /chat/:id 时由路由重新选中会话，访问 / 时显示欢迎页
+        state.activeId = null
     } catch (error) {
         console.warn('[chat] 会话恢复失败', error)
     }
@@ -493,24 +483,23 @@ export const useChatStore = () => {
 
     /** 首次进入时恢复本地会话并开始持久化监听 */
     const initChat = () => {
-        if (state.initialized) {
-            return
+        if (initPromise) {
+            return initPromise
         }
-        restoreChat()
-        if (!persistBound) {
-            persistBound = true
-            watch(
-                () => state.sessions,
-                () => schedulePersist(),
-                { deep: true }
-            )
-            watch(
-                () => state.activeId,
-                () => persistActive()
-            )
-        }
-        state.ready = true
-        state.initialized = true
+        initPromise = (async () => {
+            await restoreChat()
+            if (!persistBound) {
+                persistBound = true
+                watch(
+                    () => state.sessions,
+                    () => schedulePersist(),
+                    { deep: true }
+                )
+            }
+            state.ready = true
+            state.initialized = true
+        })()
+        return initPromise
     }
 
     const selectSession = (id) => {
@@ -518,7 +507,6 @@ export const useChatStore = () => {
         state.activeId = id
         state.mobileSiderOpen = false
         Search.closeSearchPanel()
-        persistActive()
     }
 
     const newChat = () => {
@@ -526,7 +514,6 @@ export const useChatStore = () => {
         state.activeId = null
         state.mobileSiderOpen = false
         Search.closeSearchPanel()
-        persistActive()
     }
 
     const openMobileSider = () => {
@@ -581,6 +568,9 @@ export const useChatStore = () => {
             state.activeId = null
         }
         if (removed > 0) {
+            // * 立即落盘，避免删除后快速刷新又恢复已删除的会话
+            clearTimeout(persistTimer)
+            persistChat()
             Search.closeSearchPanel()
         }
         return removed
@@ -616,6 +606,8 @@ export const useChatStore = () => {
         state.streaming = {}
         Drafts.clearAllDrafts()
         Search.closeSearchPanel()
+        clearTimeout(persistTimer)
+        persistChat()
     }
 
     /**

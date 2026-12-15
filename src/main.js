@@ -13,6 +13,7 @@ import 'katex/dist/katex.min.css'
 
 import App from './App.vue'
 import router from './router/index.js'
+import { useChatStore } from './stores/chat.js'
 
 // 读取保存的主题偏好，首屏直接使用，避免 auto 造成的短暂闪白
 const savedPreference = (() => {
@@ -43,19 +44,29 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     })
 }
 
-app.mount(document.body)
+/** 等待本地会话恢复后再挂载，确保刷新 /chat/:id 时能定位到会话 */
+const boot = async () => {
+    try {
+        await useChatStore().initChat()
+    } catch (error) {
+        console.warn('[app] 本地会话初始化失败', error)
+    }
+    app.mount(document.body)
 
-// 首次渲染很快时浏览器可能来不及绘制加载条，至少保留一小段时间再淡出
-const loader = document.getElementById('app-loading')
-if (loader) {
-    const remaining = Math.max(0, 320 - performance.now())
-    if (remaining === 0) {
-        loader.remove()
-    } else {
-        document.body.appendChild(loader)
-        window.setTimeout(() => {
-            loader.classList.add('app-loading-leave')
-            window.setTimeout(() => loader.remove(), 180)
-        }, remaining)
+    // 首次渲染很快时浏览器可能来不及绘制加载条，至少保留一小段时间再淡出
+    const loader = document.getElementById('app-loading')
+    if (loader) {
+        const remaining = Math.max(0, 320 - performance.now())
+        if (remaining === 0) {
+            loader.remove()
+        } else {
+            document.body.appendChild(loader)
+            window.setTimeout(() => {
+                loader.classList.add('app-loading-leave')
+                window.setTimeout(() => loader.remove(), 180)
+            }, remaining)
+        }
     }
 }
+
+boot()

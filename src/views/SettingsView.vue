@@ -994,7 +994,7 @@ const usage = computed(() => {
     }
 })
 
-/** 统计本应用写入 localStorage 的实际字节数 */
+/** 统计本应用写入 localStorage 与 IndexedDB 的近似字节数 */
 const storageUsedBytes = computed(() => {
     let bytes = 0
     try {
@@ -1006,8 +1006,10 @@ const storageUsedBytes = computed(() => {
             const value = localStorage.getItem(key) ?? ''
             bytes += (key.length + value.length) * 2
         }
+        // * 会话保存在 IndexedDB，按 UTF-16 长度估算
+        bytes += JSON.stringify(Chat.state.sessions).length * 2
     } catch {
-        return 0
+        return bytes
     }
     return bytes
 })

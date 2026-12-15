@@ -6,16 +6,13 @@
 import { watch } from 'vue'
 import { useTheme } from 'wash-ui'
 import { useSettingsStore } from './stores/settings.js'
-import { useChatStore } from './stores/chat.js'
 import { useVisitsStore } from './stores/visits.js'
 import { BRAND_PATH } from './constants/brandPath.js'
 
 const Settings = useSettingsStore()
-const Chat = useChatStore()
 const Visits = useVisitsStore()
 const { theme, setTheme } = useTheme()
 
-Chat.initChat()
 Visits.load()
 
 const FONT_SCALES = [0.9, 0.95, 1, 1.08, 1.16]
