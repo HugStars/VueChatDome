@@ -280,11 +280,11 @@ export const en = {
     deleteSelectedChatsDescription:
         'The selected {count} chats and their uploaded files will be permanently deleted. Delete them?',
     settingsStorageTitle: 'Local storage',
-    settingsStorageDescription: 'Demo data showing session and attachment usage in this browser.',
+    settingsStorageDescription: 'Shows this app\'s sessions, attachments, and local cache usage in this browser.',
     settingsStorageSessions: 'Sessions',
     settingsStorageMessages: 'Messages',
     settingsStorageFiles: 'Files',
-    settingsStorageHint: '{percent}% of local space used',
+    settingsStorageHint: 'Local storage usage: about {percent}% (~{used}/ {total})',
     settingsDataDescription: 'History uses ZIP archives. Importing replaces every local session.',
     settingsHistoryTitle: 'History & cleanup',
     historyExported: 'Export saved',

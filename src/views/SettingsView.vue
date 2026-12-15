@@ -207,7 +207,11 @@
                         </div>
                         <AppProgress :value="usagePercent" :max="100" tone="accent" size="sm" />
                         <div class="data_summary_hint">
-                            {{ t('settingsStorageHint', { percent: Math.round(usagePercent) }) }}
+                            {{ t('settingsStorageHint', {
+                                percent: Math.round(usagePercent),
+                                used: formatSize(usage.usedBytes),
+                                total: formatStorageTotal(quotaBytes)
+                            }) }}
                         </div>
                     </div>
 
@@ -612,7 +616,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import {
     AppButton,
     AppDialog,
@@ -639,6 +643,7 @@ import { checkForUpdate, isOfflineReady } from '../services/update.js'
 import { API_PROVIDERS } from '../services/providers.js'
 import { useVisitsStore } from '../stores/visits.js'
 import { getVoicePitch, isMaleVoice, loadVoices, pickVoice } from '../utils/speech.js'
+import { formatSize } from '../utils/format.js'
 
 const APP_VERSION = '0.1.0'
 const FONT_LABELS = [
@@ -1080,6 +1085,38 @@ const formatDeployTime = (value) => {
 }
 const deployTimeLabel = formatDeployTime(__BUILD_TIME__)
 
+const storageEstimate = ref(null)
+
+/** 读取浏览器对当前站点实际存储用量与配额的估算 */
+const refreshStorageEstimate = async () => {
+    try {
+        const estimate = await navigator.storage?.estimate?.()
+        if (estimate
+            && Number.isFinite(estimate.usage)
+            && Number.isFinite(estimate.quota)
+            && estimate.quota > 0) {
+            storageEstimate.value = {
+                usage: estimate.usage,
+                quota: estimate.quota
+            }
+        }
+    } catch (error) {
+        console.warn('[settings] 读取本地存储估算失败', error)
+    }
+}
+
+onMounted(() => {
+    if (view.value === 'data') {
+        refreshStorageEstimate()
+    }
+})
+
+watch(view, (next) => {
+    if (next === 'data') {
+        refreshStorageEstimate()
+    }
+})
+
 const usage = computed(() => {
     const sessions = Chat.state.sessions
     const messages = sessions.reduce((total, session) => total + session.messages.length, 0)
@@ -1091,11 +1128,11 @@ const usage = computed(() => {
         sessions: sessions.length,
         messages,
         files,
-        usedBytes: storageUsedBytes.value
+        usedBytes: storageEstimate.value?.usage ?? storageUsedBytes.value
     }
 })
 
-/** 统计本应用写入 localStorage 与 IndexedDB 的近似字节数 */
+/** 浏览器不支持存储估算时，近似统计 localStorage 与会话 JSON 的字节数 */
 const storageUsedBytes = computed(() => {
     let bytes = 0
     try {
@@ -1115,8 +1152,28 @@ const storageUsedBytes = computed(() => {
     return bytes
 })
 
-const quotaBytes = 64 * 1024 * 1024
-const usagePercent = computed(() => Math.min(100, (usage.value.usedBytes / quotaBytes) * 100))
+const quotaBytes = computed(() => storageEstimate.value?.quota ?? 64 * 1024 * 1024)
+
+/** 格式化浏览器存储配额，大容量使用 GB/TB */
+const formatStorageTotal = (bytes) => {
+    if (!Number.isFinite(bytes) || bytes <= 0) {
+        return '0KB'
+    }
+    const units = ['GB', 'TB']
+    let value = bytes / 1024 / 1024 / 1024
+    let index = 0
+    while (value >= 1024 && index < units.length - 1) {
+        value /= 1024
+        index += 1
+    }
+    if (value < 1) {
+        return formatSize(bytes)
+    }
+    return `${value >= 100 ? Math.round(value) : value.toFixed(1)}${units[index]}`
+}
+
+
+const usagePercent = computed(() => Math.min(100, (usage.value.usedBytes / quotaBytes.value) * 100))
 
 const dialogTitle = computed(() => {
     const map = {

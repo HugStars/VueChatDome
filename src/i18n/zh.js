@@ -274,11 +274,11 @@ export const zh = {
     deleteSelectedChatsDescription:
         '删除后，所选 {count} 个对话及其中上传的文件将不可恢复。确认删除吗？',
     settingsStorageTitle: '本地存储',
-    settingsStorageDescription: '演示数据，展示当前浏览器内的会话与附件占用。',
+    settingsStorageDescription: '展示当前浏览器内本应用的会话、附件与本地缓存占用。',
     settingsStorageSessions: '会话',
     settingsStorageMessages: '消息',
     settingsStorageFiles: '附件',
-    settingsStorageHint: '已使用本地空间的 {percent}%',
+    settingsStorageHint: '本地存储占用约 {percent}%（约 {used}/ {total}）',
     settingsDataDescription: '历史对话使用 ZIP 归档，导入会替换全部本地会话。',
     settingsHistoryTitle: '历史记录与清理',
     historyExported: '导出成功',
