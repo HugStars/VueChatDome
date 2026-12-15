@@ -139,6 +139,15 @@ const applyCodeBlockHeight = () => {
     )
 }
 
+/** 应用思考过程最大高度；0 表示不限制 */
+const applyThinkingHeight = () => {
+    const height = Settings.state.thinkingHeight
+    document.body.style.setProperty(
+        '--thinking-max-height',
+        height > 0 ? `${height}px` : 'none'
+    )
+}
+
 watch(
     () => [Settings.state.fontFollowSystem, Settings.state.fontSize],
     applyFontScale,
@@ -154,6 +163,12 @@ watch(
 watch(
     () => Settings.state.codeBlockHeight,
     applyCodeBlockHeight,
+    { immediate: true }
+)
+
+watch(
+    () => Settings.state.thinkingHeight,
+    applyThinkingHeight,
     { immediate: true }
 )
 

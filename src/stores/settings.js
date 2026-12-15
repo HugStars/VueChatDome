@@ -12,6 +12,7 @@ const KEYS = {
     fontSize: 'vue-chat-dome:font-size',
     accent: 'vue-chat-dome:accent',
     codeBlockHeight: 'vue-chat-dome:code-block-height',
+    thinkingHeight: 'vue-chat-dome:thinking-height',
     proxy: 'vue-chat-dome:proxy'
 }
 
@@ -67,6 +68,12 @@ const CODE_BLOCK_HEIGHTS = [0, 200, 320, 400, 480, 600]
 const initialCodeBlockHeight = () => {
     const saved = Number.parseInt(read(KEYS.codeBlockHeight) ?? '480', 10)
     return CODE_BLOCK_HEIGHTS.includes(saved) ? saved : 480
+}
+
+const THINKING_HEIGHTS = [0, 200, 320, 400, 480, 600]
+const initialThinkingHeight = () => {
+    const saved = Number.parseInt(read(KEYS.thinkingHeight) ?? '480', 10)
+    return THINKING_HEIGHTS.includes(saved) ? saved : 480
 }
 
 const DEFAULT_PROXY = {
@@ -181,6 +188,7 @@ const state = reactive({
     fontSize: initialFontSize(),
     accent: initialAccent(),
     codeBlockHeight: initialCodeBlockHeight(),
+    thinkingHeight: initialThinkingHeight(),
     proxy: initialProxy()
 })
 
@@ -235,6 +243,15 @@ export const useSettingsStore = () => {
         }
         write(KEYS.codeBlockHeight, String(value))
         state.codeBlockHeight = value
+    }
+
+    const setThinkingHeight = (height) => {
+        const value = Number(height)
+        if (!THINKING_HEIGHTS.includes(value)) {
+            return
+        }
+        write(KEYS.thinkingHeight, String(value))
+        state.thinkingHeight = value
     }
 
     /** 仅预览主色，不写入本地存储 */
@@ -321,6 +338,7 @@ export const useSettingsStore = () => {
         setFontSize,
         setAccent,
         setCodeBlockHeight,
+        setThinkingHeight,
         previewAccent,
         setProxy
     }

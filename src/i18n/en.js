@@ -2,8 +2,11 @@
 export const en = {
     codePreviewTitle: 'Code preview',
     codePreviewClose: 'Close preview',
-    settingsCodeBlockHeight: 'Code block max height',
+    settingsCodeBlockHeight: 'Code block height',
     settingsCodeBlockHeightAuto: 'Unlimited',
+    settingsThinkingHeight: 'Thinking height',
+    settingsThinkingHeightAuto: 'Unlimited',
+    settingsThinkingHeightDescription: 'Limit the height of expanded thinking. Longer content becomes scrollable.',
     settingsCodeBlockDescription: 'Taller code blocks scroll internally. Choose Unlimited to show them fully.',
     codeRun: 'Run',
     codeStop: 'Stop',

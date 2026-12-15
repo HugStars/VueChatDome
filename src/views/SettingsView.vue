@@ -78,6 +78,13 @@
                                 @click="openDialog('codeBlock')"
                             />
                             <SettingsRow
+                                icon="activity"
+                                :label="t('settingsThinkingHeight')"
+                                :value="thinkingHeightLabel"
+                                :chevron="false"
+                                @click="openDialog('thinking')"
+                            />
+                            <SettingsRow
                                 icon="star"
                                 :label="t('settingsPersonalization')"
                                 :value="accentLabel"
@@ -351,7 +358,7 @@
                 <p class="dialog_hint">{{ t('settingsCodeBlockDescription') }}</p>
                 <AppSlider
                     v-model="codeBlockValue"
-                    class="code_height_slider"
+                    class="height_slider"
                     :min="0"
                     :max="5"
                     :step="1"
@@ -359,13 +366,34 @@
                     value-display="none"
                     :aria-label="t('settingsCodeBlockHeight')"
                 />
-                <div class="code_height_legend">
+                <div class="height_legend">
                     <span
                         v-for="label in codeBlockStepLabels"
                         :key="label"
                     >{{ label }}</span>
                 </div>
-                <div class="code_height_current">{{ codeBlockDraftLabel }}</div>
+                <div class="height_current">{{ codeBlockDraftLabel }}</div>
+            </template>
+
+            <template v-else-if="dialog === 'thinking'">
+                <p class="dialog_hint">{{ t('settingsThinkingHeightDescription') }}</p>
+                <AppSlider
+                    v-model="thinkingValue"
+                    class="height_slider"
+                    :min="0"
+                    :max="5"
+                    :step="1"
+                    size="md"
+                    value-display="none"
+                    :aria-label="t('settingsThinkingHeight')"
+                />
+                <div class="height_legend">
+                    <span
+                        v-for="label in thinkingStepLabels"
+                        :key="label"
+                    >{{ label }}</span>
+                </div>
+                <div class="height_current">{{ thinkingDraftLabel }}</div>
             </template>
 
             <template v-else-if="dialog === 'proxy'">
@@ -621,6 +649,7 @@ const restorePageScroll = () => {
 }
 const dialog = ref(null)
 const CODE_BLOCK_STEPS = [200, 320, 400, 480, 600, 0]
+const THINKING_STEPS = [200, 320, 400, 480, 600, 0]
 const appearanceValue = computed({
     get: () => Settings.state.themePreference,
     set: (value) => Settings.setThemePreference(value)
@@ -714,6 +743,13 @@ const codeBlockValue = computed({
     },
     set: (index) => Settings.setCodeBlockHeight(CODE_BLOCK_STEPS[index] ?? 480)
 })
+const thinkingValue = computed({
+    get: () => {
+        const index = THINKING_STEPS.indexOf(Settings.state.thinkingHeight)
+        return index >= 0 ? index : 3
+    },
+    set: (index) => Settings.setThinkingHeight(THINKING_STEPS[index] ?? 480)
+})
 const dialogHasFooter = computed(() => dialog.value === 'proxy' || dialog.value === 'update')
 const proxyDraft = ref({ ...Settings.state.proxy })
 
@@ -788,6 +824,14 @@ const codeBlockStepLabels = computed(() => [
     '600',
     t('settingsCodeBlockHeightAuto')
 ])
+const thinkingStepLabels = computed(() => [
+    '200',
+    '320',
+    '400',
+    '480',
+    '600',
+    t('settingsThinkingHeightAuto')
+])
 const proxyModeOptions = computed(() => [
     { value: 'query', label: t('settingsProxyModeQuery') },
     { value: 'path', label: t('settingsProxyModePath') },
@@ -831,6 +875,15 @@ const codeBlockHeightLabel = computed(() => (
 const codeBlockDraftLabel = computed(() => {
     const height = CODE_BLOCK_STEPS[codeBlockValue.value] ?? 0
     return height > 0 ? `${height} px` : t('settingsCodeBlockHeightAuto')
+})
+const thinkingHeightLabel = computed(() => (
+    Settings.state.thinkingHeight > 0
+        ? `${Settings.state.thinkingHeight} px`
+        : t('settingsThinkingHeightAuto')
+))
+const thinkingDraftLabel = computed(() => {
+    const height = THINKING_STEPS[thinkingValue.value] ?? 0
+    return height > 0 ? `${height} px` : t('settingsThinkingHeightAuto')
 })
 const fontSize = computed({
     get: () => Settings.state.fontSize,
@@ -969,6 +1022,7 @@ const dialogTitle = computed(() => {
         voice: 'settingsTtsVoice',
         personalization: 'settingsPersonalization',
         codeBlock: 'settingsCodeBlockHeight',
+        thinking: 'settingsThinkingHeight',
         proxy: 'settingsProxy',
         update: 'settingsCheckUpdate'
     }
@@ -1507,11 +1561,11 @@ const toggleQuickTheme = () => {
     margin-top: 12px;
 }
 
-.code_height_slider {
+.height_slider {
     padding: 0 10px;
 }
 
-.code_height_legend {
+.height_legend {
     display: flex;
     justify-content: space-between;
     margin-top: 10px;
@@ -1521,7 +1575,7 @@ const toggleQuickTheme = () => {
     color: var(--dsw-alias-label-tertiary);
 }
 
-.code_height_current {
+.height_current {
     margin-top: 12px;
     font-size: 14px;
     line-height: 22px;

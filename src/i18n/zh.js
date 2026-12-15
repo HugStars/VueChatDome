@@ -1,8 +1,11 @@
 export const zh = {
     codePreviewTitle: '代码预览',
     codePreviewClose: '关闭预览',
-    settingsCodeBlockHeight: '代码块最大高度',
+    settingsCodeBlockHeight: '代码块高度',
     settingsCodeBlockHeightAuto: '不限',
+  settingsThinkingHeight: '思考过程高度',
+  settingsThinkingHeightAuto: '不限',
+  settingsThinkingHeightDescription: '限制展开后思考过程的最大高度，超出部分可滚动查看。',
     settingsCodeBlockDescription: '超过该高度的代码块会在内部滚动，选择“不限”则完整展开。',
     codeRun: '运行',
     codeStop: '停止',

@@ -17,7 +17,12 @@
                 class="title_chevron"
             />
         </button>
-        <div v-if="open || !title" class="reply_steps">
+        <div
+            v-if="open || !title"
+            ref="stepsRef"
+            class="reply_steps"
+            @scroll.passive="onStepsScroll"
+        >
             <template v-for="(step, index) in steps" :key="step.key ?? `${step.type}-${index}`">
                 <div
                     v-if="step.type === 'thinking'"
@@ -124,6 +129,7 @@
                                 v-for="item in step.patterns"
                                 :key="item.id"
                                 :content="item.status === 'failed' ? t('toolFindFailTooltip') : ''"
+                                :delay="TOOLTIP_DELAY"
                                 placement="top"
                                 align="center"
                             >
@@ -161,13 +167,14 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { AppIcon, AppTooltip } from 'wash-ui'
 import MarkdownRenderer from '../markdown/MarkdownRenderer.vue'
 import PageLink from './PageLink.vue'
 import SiteThumbnails from '../search/SiteThumbnails.vue'
 import { useTranslate } from '../../i18n/index.js'
 import { useSearchPanelStore } from '../../stores/searchPanel.js'
+import { TOOLTIP_DELAY } from '../../constants/tooltip.js'
 
 const props = defineProps({
     message: {
@@ -193,6 +200,43 @@ const open = computed({
         props.version.thinkingCollapsed = !value
     }
 })
+
+// section 思考区滚动：默认跟随底部，用户手动上滚后交出滚动权
+const stepsRef = ref(null)
+const stickToBottom = ref(true)
+const STICK_THRESHOLD = 24
+
+const onStepsScroll = () => {
+    const el = stepsRef.value
+    if (!el) {
+        return
+    }
+    stickToBottom.value = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_THRESHOLD
+}
+
+const scrollStepsToBottom = async () => {
+    if (!stickToBottom.value) {
+        return
+    }
+    await nextTick()
+    const el = stepsRef.value
+    if (el) {
+        el.scrollTop = el.scrollHeight
+    }
+}
+
+const stepsLength = computed(() => steps.value.reduce(
+    (total, step) => total + (step.text?.length ?? 0) + (step.markdown?.length ?? 0),
+    0
+))
+
+watch(stepsLength, scrollStepsToBottom)
+watch(open, (value) => {
+    if (value) {
+        scrollStepsToBottom()
+    }
+})
+onMounted(scrollStepsToBottom)
 const thinking = computed(
     () => Boolean(props.message.thinking)
         || steps.value.some((step) => step.type === 'thinking')
@@ -331,6 +375,9 @@ const showAllPages = (step) => {
 }
 
 .reply_steps {
+    max-height: var(--thinking-max-height, 480px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     animation: vcd_fade_in 0.2s var(--wa_ease_out);
 }
 
