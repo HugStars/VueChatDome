@@ -93,8 +93,9 @@ const play = async (text) => {
     } else {
         instance.lang = Settings.state.locale === 'en-US' ? 'en-US' : 'zh-CN'
     }
-    instance.rate = 1
-    instance.pitch = getVoicePitch(Settings.state.ttsVoice, voice)
+    instance.rate = Settings.state.ttsRate
+    instance.pitch = getVoicePitch(Settings.state.ttsVoice, voice, Settings.state.ttsPitch)
+    instance.volume = Settings.state.ttsVolume
     instance.onstart = () => {
         if (utterance === instance) {
             status.value = 'playing'

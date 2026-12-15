@@ -87,23 +87,26 @@ export const pickVoice = (voice, voices) => {
 }
 
 /**
- * 计算朗读音调
+ * 计算朗读音调（自动补偿 × 用户音调倍率）
  * @param {'stella' | 'tide'} voice 设置里的音色
  * @param {SpeechSynthesisVoice | null} actual 实际选中的系统语音
+ * @param {number} [scale] 用户音调倍率
  * @returns {number} pitch
  */
-export const getVoicePitch = (voice, actual) => {
-    if (voice !== 'tide') {
-        return 1.05
+export const getVoicePitch = (voice, actual, scale = 1) => {
+    let base = 1.05
+    if (voice === 'tide') {
+        // * 部分 Windows 的 Kangkang 令牌实际指向 Yaoyao 女声，只能降调补偿
+        if (!actual) {
+            base = 0.55
+        } else if (/kangkang/i.test(actual.name)) {
+            base = 0.55
+        } else {
+            base = isMaleVoice(actual.name) ? 1 : 0.55
+        }
     }
-    // * 部分 Windows 的 Kangkang 令牌实际指向 Yaoyao 女声，只能降调补偿
-    if (!actual) {
-        return 0.55
-    }
-    if (/kangkang/i.test(actual.name)) {
-        return 0.55
-    }
-    return isMaleVoice(actual.name) ? 1 : 0.55
+    const factor = Number.isFinite(scale) && scale > 0 ? scale : 1
+    return Math.min(2, Math.max(0, base * factor))
 }
 
 /** 立即停止当前朗读 */

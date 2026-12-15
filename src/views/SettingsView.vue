@@ -328,7 +328,60 @@
                 <div v-if="isKangkangVoice" class="voice_warning">
                     {{ t('settingsTtsKangkangHint') }}
                 </div>
+                <div class="voice_tuning">
+                    <div class="voice_tuning_row">
+                        <div class="voice_tuning_head">
+                            <span>{{ t('settingsTtsRate') }}</span>
+                            <span class="voice_tuning_value">{{ ttsRateLabel }}</span>
+                        </div>
+                        <AppSlider
+                            v-model="ttsRate"
+                            class="voice_slider"
+                            :min="0.5"
+                            :max="3"
+                            :step="0.1"
+                            size="md"
+                            value-display="none"
+                            :aria-label="t('settingsTtsRate')"
+                        />
+                    </div>
+                    <div class="voice_tuning_row">
+                        <div class="voice_tuning_head">
+                            <span>{{ t('settingsTtsPitch') }}</span>
+                            <span class="voice_tuning_value">{{ ttsPitchLabel }}</span>
+                        </div>
+                        <AppSlider
+                            v-model="ttsPitch"
+                            class="voice_slider"
+                            :min="0.5"
+                            :max="1.5"
+                            :step="0.1"
+                            size="md"
+                            value-display="none"
+                            :aria-label="t('settingsTtsPitch')"
+                        />
+                    </div>
+                    <div class="voice_tuning_row">
+                        <div class="voice_tuning_head">
+                            <span>{{ t('settingsTtsVolume') }}</span>
+                            <span class="voice_tuning_value">{{ ttsVolumeLabel }}</span>
+                        </div>
+                        <AppSlider
+                            v-model="ttsVolume"
+                            class="voice_slider"
+                            :min="0"
+                            :max="1"
+                            :step="0.1"
+                            size="md"
+                            value-display="none"
+                            :aria-label="t('settingsTtsVolume')"
+                        />
+                    </div>
+                </div>
                 <div class="voice_preview">
+                    <AppButton variant="line" size="sm" @click="resetTtsSettings">
+                        {{ t('settingsTtsReset') }}
+                    </AppButton>
                     <AppButton variant="line" size="sm" @click="previewTtsVoice">
                         <AppIcon :name="voicePreviewing ? 'pause' : 'play'" :size="15" />
                         {{ t(voicePreviewing ? 'settingsTtsPreviewStop' : 'settingsTtsPreview') }}
@@ -660,6 +713,30 @@ const voiceValue = computed({
         stopVoicePreview()
     }
 })
+const ttsRate = computed({
+    get: () => Settings.state.ttsRate,
+    set: (value) => {
+        Settings.setTtsRate(value)
+        stopVoicePreview()
+    }
+})
+const ttsPitch = computed({
+    get: () => Settings.state.ttsPitch,
+    set: (value) => {
+        Settings.setTtsPitch(value)
+        stopVoicePreview()
+    }
+})
+const ttsVolume = computed({
+    get: () => Settings.state.ttsVolume,
+    set: (value) => {
+        Settings.setTtsVolume(value)
+        stopVoicePreview()
+    }
+})
+const ttsRateLabel = computed(() => `${Settings.state.ttsRate.toFixed(1)}x`)
+const ttsPitchLabel = computed(() => `${Settings.state.ttsPitch.toFixed(1)}x`)
+const ttsVolumeLabel = computed(() => `${Math.round(Settings.state.ttsVolume * 100)}%`)
 const availableVoices = ref([])
 const voicesLoaded = ref(false)
 const voicePreviewing = ref(false)
@@ -684,6 +761,13 @@ const stopVoicePreview = () => {
         window.speechSynthesis.cancel()
     }
     voicePreviewing.value = false
+}
+
+/** 重置朗读音色、语速、音调和音量 */
+const resetTtsSettings = () => {
+    stopVoicePreview()
+    Settings.resetTtsSettings()
+    refreshVoices()
 }
 
 /** 试听当前选择的系统音色，再次点击停止 */
@@ -713,8 +797,9 @@ const previewTtsVoice = async () => {
     } else {
         instance.lang = Settings.state.locale === 'en-US' ? 'en-US' : 'zh-CN'
     }
-    instance.rate = 1
-    instance.pitch = getVoicePitch(Settings.state.ttsVoice, voice)
+    instance.rate = Settings.state.ttsRate
+    instance.pitch = getVoicePitch(Settings.state.ttsVoice, voice, Settings.state.ttsPitch)
+    instance.volume = Settings.state.ttsVolume
     instance.onend = () => {
         if (token === voicePreviewToken) {
             voicePreviewing.value = false
@@ -1566,10 +1651,43 @@ const toggleQuickTheme = () => {
     color: var(--dsw-alias-label-secondary);
 }
 
+.voice_tuning {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 14px;
+}
+
+.voice_tuning_row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.voice_slider {
+    padding: 0 10px;
+}
+
+.voice_tuning_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--dsw-alias-label-secondary);
+}
+
+.voice_tuning_value {
+    color: var(--dsw-alias-label-tertiary);
+    font-variant-numeric: tabular-nums;
+}
+
 .voice_preview {
     display: flex;
     justify-content: flex-end;
-    margin-top: 12px;
+    gap: 8px;
+    margin-top: 16px;
 }
 
 .height_slider {

@@ -7,6 +7,9 @@ const KEYS = {
     locale: 'vue-chat-dome:locale',
     themePreference: 'vue-chat-dome:theme-preference',
     ttsVoice: 'vue-chat-dome:tts-voice',
+    ttsRate: 'vue-chat-dome:tts-rate',
+    ttsPitch: 'vue-chat-dome:tts-pitch',
+    ttsVolume: 'vue-chat-dome:tts-volume',
     siderCollapsed: 'vue-chat-dome:sider-collapsed',
     fontFollowSystem: 'vue-chat-dome:font-follow-system',
     fontSize: 'vue-chat-dome:font-size',
@@ -55,6 +58,22 @@ const initialThemePreference = () => {
 }
 
 const initialTtsVoice = () => (read(KEYS.ttsVoice) === 'tide' ? 'tide' : 'stella')
+
+const readNumber = (key, fallback, min, max) => {
+    const raw = read(key)
+    if (raw === null || raw === '') {
+        return fallback
+    }
+    const value = Number(raw)
+    if (!Number.isFinite(value)) {
+        return fallback
+    }
+    return Math.min(max, Math.max(min, value))
+}
+
+const initialTtsRate = () => readNumber(KEYS.ttsRate, 1, 0.5, 3)
+const initialTtsPitch = () => readNumber(KEYS.ttsPitch, 1, 0.5, 1.5)
+const initialTtsVolume = () => readNumber(KEYS.ttsVolume, 1, 0, 1)
 
 const initialFontSize = () => {
     const saved = Number.parseInt(read(KEYS.fontSize) ?? '2', 10)
@@ -183,6 +202,9 @@ const state = reactive({
     locale: initialLocale(),
     themePreference: initialThemePreference(),
     ttsVoice: initialTtsVoice(),
+    ttsRate: initialTtsRate(),
+    ttsPitch: initialTtsPitch(),
+    ttsVolume: initialTtsVolume(),
     siderCollapsed: read(KEYS.siderCollapsed) === 'true',
     fontFollowSystem: read(KEYS.fontFollowSystem) !== 'false',
     fontSize: initialFontSize(),
@@ -210,6 +232,44 @@ export const useSettingsStore = () => {
     const setTtsVoice = (ttsVoice) => {
         write(KEYS.ttsVoice, ttsVoice)
         state.ttsVoice = ttsVoice
+    }
+
+    const setTtsRate = (rate) => {
+        const value = Number(rate)
+        if (!Number.isFinite(value)) {
+            return
+        }
+        const clamped = Math.min(3, Math.max(0.5, value))
+        write(KEYS.ttsRate, String(clamped))
+        state.ttsRate = clamped
+    }
+
+    const setTtsPitch = (pitch) => {
+        const value = Number(pitch)
+        if (!Number.isFinite(value)) {
+            return
+        }
+        const clamped = Math.min(1.5, Math.max(0.5, value))
+        write(KEYS.ttsPitch, String(clamped))
+        state.ttsPitch = clamped
+    }
+
+    const setTtsVolume = (volume) => {
+        const value = Number(volume)
+        if (!Number.isFinite(value)) {
+            return
+        }
+        const clamped = Math.min(1, Math.max(0, value))
+        write(KEYS.ttsVolume, String(clamped))
+        state.ttsVolume = clamped
+    }
+
+    /** 重置朗读音色、语速、音调和音量 */
+    const resetTtsSettings = () => {
+        setTtsVoice('stella')
+        setTtsRate(1)
+        setTtsPitch(1)
+        setTtsVolume(1)
     }
 
     const setSiderCollapsed = (siderCollapsed) => {
@@ -333,6 +393,10 @@ export const useSettingsStore = () => {
         setLocale,
         setThemePreference,
         setTtsVoice,
+        setTtsRate,
+        setTtsPitch,
+        setTtsVolume,
+        resetTtsSettings,
         setSiderCollapsed,
         setFontFollowSystem,
         setFontSize,
