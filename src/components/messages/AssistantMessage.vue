@@ -76,7 +76,12 @@
                 @click="continueReply"
             >{{ t('continueGenerating') }}</AppButton>
             <span v-if="usage" class="assistant_usage">
-                <AppTooltip :content="usageDetail" placement="top" align="end">
+                <AppTooltip
+                    :content="usageDetail"
+                    :delay="TOOLTIP_DELAY"
+                    placement="top"
+                    align="end"
+                >
                     <span>{{ usageSummary }}</span>
                 </AppTooltip>
             </span>
@@ -98,6 +103,7 @@ import SiteThumbnails from '../search/SiteThumbnails.vue'
 import { useTranslate } from '../../i18n/index.js'
 import { useChatStore, getMessageVersion, getMessageVersions } from '../../stores/chat.js'
 import { useSearchPanelStore } from '../../stores/searchPanel.js'
+import { TOOLTIP_DELAY } from '../../constants/tooltip.js'
 import {
     formatTokens,
     usageHitRate

@@ -1,10 +1,22 @@
 <template>
-    <AppTooltip :content="status === 'idle' ? t('ttsPlay') : t('ttsStop')" placement="bottom" align="center">
+    <AppTooltip
+        :content="status === 'idle' ? t('ttsPlay') : t('ttsStop')"
+        :delay="TOOLTIP_DELAY"
+        placement="bottom"
+        align="center"
+        :disabled="tooltipSuppressed"
+    >
         <button
             type="button"
             class="read_aloud_button"
             :aria-label="status === 'idle' ? t('ttsPlay') : t('ttsStop')"
-            @click="toggle"
+            @pointerdown="onPointerDown"
+            @pointerover="onPointerOver"
+            @pointerup="onPointerUp"
+            @pointercancel="onPointerUp"
+            @pointerleave="onPointerUp"
+            @contextmenu="onContextMenu"
+            @click="onToggle"
         >
             <AppIcon v-if="status === 'idle'" name="play" :size="16" />
             <ReadingBars v-else :mode="status" />
@@ -18,6 +30,8 @@ import { AppIcon, AppTooltip, toast } from 'wash-ui'
 import ReadingBars from './ReadingBars.vue'
 import { useTranslate } from '../../i18n/index.js'
 import { useSettingsStore } from '../../stores/settings.js'
+import { TOOLTIP_DELAY } from '../../constants/tooltip.js'
+import { useTooltipSuppress } from '../../composables/useTooltipSuppress.js'
 import { getVoicePitch, loadVoices, pickVoice, toSpeechText } from '../../utils/speech.js'
 
 const props = defineProps({
@@ -110,6 +124,23 @@ const toggle = () => {
         return
     }
     play(props.text)
+}
+
+const {
+    suppressed: tooltipSuppressed,
+    consumeClick,
+    onPointerDown,
+    onPointerOver,
+    onPointerUp,
+    onContextMenu
+} = useTooltipSuppress()
+
+/** 长按只预览提示，普通点击收起提示后再切换朗读状态 */
+const onToggle = () => {
+    if (consumeClick()) {
+        return
+    }
+    toggle()
 }
 
 onBeforeUnmount(stop)

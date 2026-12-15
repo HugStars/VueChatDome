@@ -1,6 +1,12 @@
 <template>
     <span class="page_link" :class="page.status === 'failed' || !page.url ? 'failed' : 'done'">
-        <AppTooltip v-if="page.status === 'failed'" :content="failedTip || ''" placement="top" align="center">
+        <AppTooltip
+            v-if="page.status === 'failed'"
+            :content="failedTip || ''"
+            :delay="TOOLTIP_DELAY"
+            placement="top"
+            align="center"
+        >
             <span class="page_text">{{ page.title }}</span>
         </AppTooltip>
         <a v-else class="page_text" :href="page.url" target="_blank" rel="noreferrer">
@@ -14,6 +20,7 @@
 
 <script setup>
 import { AppIcon, AppTooltip } from 'wash-ui'
+import { TOOLTIP_DELAY } from '../../constants/tooltip.js'
 
 defineProps({
     page: {

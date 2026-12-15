@@ -49,6 +49,7 @@
                         :label="t('more')"
                         size="sm"
                         :icon-size="16"
+                        :tooltip-disabled="menuOpen"
                         @click.stop
                     />
                 </template>

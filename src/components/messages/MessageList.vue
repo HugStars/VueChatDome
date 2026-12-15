@@ -66,14 +66,22 @@
                 v-for="item in navItems"
                 :key="item.id"
                 :content="item.text"
+                :delay="TOOLTIP_DELAY"
                 placement="left"
+                :disabled="navTooltipSuppressed"
             >
                 <button
                     type="button"
                     class="message_nav_tick"
                     :class="{ active: item.id === activeNavId }"
                     :aria-label="item.text"
-                    @click="scrollToMessage(item.id)"
+                    @pointerdown="onNavPointerDown"
+                    @pointerover="onNavPointerOver"
+                    @pointerup="onNavPointerUp"
+                    @pointercancel="onNavPointerUp"
+                    @pointerleave="onNavPointerUp"
+                    @contextmenu="onNavContextMenu"
+                    @click="selectNavItem(item.id)"
                 >
                     <span class="message_nav_tick_bar" />
                 </button>
@@ -93,6 +101,8 @@ import IconAction from '../base/IconAction.vue'
 import { useTranslate } from '../../i18n/index.js'
 import { getMessageText } from '../../stores/chat.js'
 import { truncate } from '../../utils/format.js'
+import { TOOLTIP_DELAY } from '../../constants/tooltip.js'
+import { useTooltipSuppress } from '../../composables/useTooltipSuppress.js'
 
 const props = defineProps({
     session: {
@@ -157,12 +167,29 @@ const updateActiveNav = () => {
     activeNavId.value = active
 }
 
+const {
+    suppressed: navTooltipSuppressed,
+    consumeClick: consumeNavClick,
+    onPointerDown: onNavPointerDown,
+    onPointerOver: onNavPointerOver,
+    onPointerUp: onNavPointerUp,
+    onContextMenu: onNavContextMenu
+} = useTooltipSuppress()
+
 const scrollToMessage = (id) => {
     const slot = scrollRef.value?.querySelector(`[data-message-id="${CSS.escape(id)}"]`)
     if (slot) {
         slot.scrollIntoView({ behavior: 'smooth', block: 'start' })
         activeNavId.value = id
     }
+}
+
+/** 长按只预览提示，普通点击后再滚动到对应消息 */
+const selectNavItem = (id) => {
+    if (consumeNavClick()) {
+        return
+    }
+    scrollToMessage(id)
 }
 
 const onScroll = () => {

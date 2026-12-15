@@ -4,7 +4,8 @@
         :content="label"
         :placement="placement"
         :align="align"
-        :delay="120"
+        :delay="TOOLTIP_DELAY"
+        :disabled="tooltipDisabled || tooltipSuppressed"
     >
         <button
             type="button"
@@ -13,7 +14,13 @@
             :class="[`icon_${size}`, { primary: variant === 'primary', accent: variant === 'accent' }]"
             :aria-label="label"
             :disabled="disabled"
-            @click="$emit('click', $event)"
+            @pointerdown="onPointerDown"
+            @pointerover="onPointerOver"
+            @pointerup="onPointerUp"
+            @pointercancel="onPointerUp"
+            @pointerleave="onPointerUp"
+            @contextmenu="onContextMenu"
+            @click="onClick"
         >
             <AppIcon v-if="iconData" :icon="iconData" :size="iconSize" :morph="false" />
             <AppIcon v-else :name="icon" :size="iconSize" />
@@ -26,7 +33,13 @@
         class="icon_action_btn"
         :class="[`icon_${size}`, { primary: variant === 'primary', accent: variant === 'accent' }]"
         :disabled="disabled"
-        @click="$emit('click', $event)"
+        @pointerdown="onPointerDown"
+        @pointerover="onPointerOver"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerUp"
+        @pointerleave="onPointerUp"
+        @contextmenu="onContextMenu"
+        @click="onClick"
     >
         <AppIcon v-if="iconData" :icon="iconData" :size="iconSize" :morph="false" />
         <AppIcon v-else :name="icon" :size="iconSize" />
@@ -35,6 +48,8 @@
 
 <script setup>
 import { AppIcon, AppTooltip } from 'wash-ui'
+import { TOOLTIP_DELAY } from '../../constants/tooltip.js'
+import { useTooltipSuppress } from '../../composables/useTooltipSuppress.js'
 
 defineOptions({ inheritAttrs: false })
 
@@ -91,10 +106,28 @@ defineProps({
         default: 'center'
     },
     active: Boolean,
-    disabled: Boolean
+    disabled: Boolean,
+    /** 禁用悬浮提示，例如弹出层已打开时 */
+    tooltipDisabled: Boolean
 })
 
-defineEmits(['click'])
+const emit = defineEmits(['click'])
+const {
+    suppressed: tooltipSuppressed,
+    consumeClick,
+    onPointerDown,
+    onPointerOver,
+    onPointerUp,
+    onContextMenu
+} = useTooltipSuppress()
+
+/** 长按只预览提示，普通点击收起提示后再触发操作 */
+const onClick = (event) => {
+    if (consumeClick()) {
+        return
+    }
+    emit('click', event)
+}
 </script>
 
 <style scoped>
