@@ -31,15 +31,15 @@ pnpm dev
 -   单个会话：新建、选中、重命名、删除、置顶 / 取消置顶、长按进入多选、右键打开更多菜单、右上角打开对话统计；首轮回复后用当前模型自动生成标题
 -   多选模式：勾选多个会话、批量置顶 / 取消置顶、批量删除、底部操作栏
 -   桌面端侧栏收起 / 展开；移动端抽屉式侧栏，支持左缘右滑打开、抽屉内左滑关闭
--   消息列表：用户气泡、附件、助手思考步骤、错误提示；不在底部时显示回到底部按钮，宽屏右侧提供对话导航或紧凑导航条
+-   消息列表：用户气泡、附件、助手思考步骤、错误提示；超长用户消息默认折叠，可展开 / 收起；不在底部时显示回到底部按钮，宽屏右侧提供对话导航或紧凑导航条
 -   Markdown：标题、列表、任务列表、表格、引用、代码块、KaTeX、Mermaid、引用角标
 -   代码块按需加载 Prism 语言包，支持运行、复制、下载（按语言与时间戳生成 `javascript_时间戳.js`、`html_时间戳.html` 等文件）、Mermaid 图表 / 代码切换；HTML 代码块可在右侧预览面板运行（移动端全屏），关闭后聊天位置保持
--   设置页：代码块最大高度可选 200 / 320 / 400 / 480 / 600 px 或不限
+-   设置页：代码块高度可选 200 / 320 / 400 / 480 / 600 px 或不限；思考过程高度同样可选，超长思考可滚动查看
 -   消息操作：复制、浏览器系统语音朗读、编辑、重新生成、继续生成、版本切换
 -   消息统计：每条回复最右侧显示 token 与缓存命中率，悬浮查看输入 / 输出 / 命中 / 未命中明细；接口未返回缓存字段时显示“未提供”，缺失 usage 时标注为估算
--   思考过程：流式思考时显示“正在思考”，正文开始后保留“已思考（用时 N 秒）”标题，可随时展开 / 收起；折叠状态随版本持久化
--   输入框：自适应高度、附件预览、拖拽上传、发送 / 停止，底部保留安全间距
--   附件：图片以 OpenAI 多模态 `image_url` 发送给支持视觉的模型，文本文件内容拼接到消息；PDF / Office 暂不解析
+-   思考过程：流式思考时显示“正在思考”，正文开始后保留“已思考（用时 N 秒）”标题，可随时展开 / 收起；折叠状态随版本持久化，展开后的高度可在设置页限制，思考输出时自动跟随底部，手动上滚后暂停跟随
+-   输入框：自适应高度、附件预览、拖拽上传、上下箭头切换历史提问（多行文本需先移到首行 / 末行）、发送 / 停止，底部保留安全间距
+-   附件：图片以 OpenAI 多模态 `image_url` 发送给支持视觉的模型，文本文件内容拼接到消息；HTML、JS、JSON、Markdown 等文本附件可在代码预览面板点击查看，PDF / Office 暂不解析
 -   设置页：连接 / 应用 / 数据 / 语音 / 关于分组，右侧快捷主题切换
 -   设置页：API 配置使用独立页面，添加 / 编辑配置在弹框中完成；支持 9 种供应商预设和自定义 API 地址；一个 Key 可多选模型，保存后为每个模型生成一条配置，重复保存会更新已有配置而不是新增
 -   设置页：对话统计汇总（token、缓存命中、费用估算）、本地存储用量、历史导入导出、清空会话
@@ -47,13 +47,13 @@ pnpm dev
 -   设置页：代理设置，支持查询参数、路径段、模板占位符三种 URL 拼接方式并实时预览
 -   设置页：数据管理、字体大小使用独立路由（`/settings/data`、`/settings/font`），浏览器返回层级正确；各视图独立记住滚动位置，进入子页面从顶部开始，返回时恢复原位置
 -   移动端隐藏滚动条（宽度 0），保留所有滚动区域的操作能力
--   设置页页脚：HugStars 链接、站点访问次数（应用启动时请求一次）与 AI 生成内容声明
+-   设置页页脚：HugStars 链接、站点访问次数（应用启动时请求一次）、打包时生成的部署时间与 AI 生成内容声明
 -   首屏加载：`index.html` 内联 100×6px 居中进度条，按本地主题与主色显示，Vue 挂载后移除
 -   离线缓存：生产构建注册 Service Worker，断网后仍可打开页面；检查更新会对比入口资源指纹
--   路由：`createWebHistory` 干净 URL，会话使用 `/chat/:sessionId`（无连字符的 UUID），刷新与返回都能定位到原会话；部署时需要服务器把未知路径回退到 `index.html`
+-   路由：`createWebHistory` 干净 URL，会话使用 `/chat/:sessionId`（无连字符的 UUID），刷新与返回都能定位到原会话；打开应用或访问无效会话链接时总是显示新对话，部署时需要服务器把未知路径回退到 `index.html`
 -   中英文切换、浅色 / 深色 / 跟随系统
 
-> 发送消息会调用当前激活的 API 配置（OpenAI 兼容 `/chat/completions` 流式接口），未配置时会提示先填写 API 地址与 Key。朗读使用系统 `speechSynthesis` 音色；语音输入已移除，因为 Chrome 的 `SpeechRecognition` 依赖在线语音服务，在部分网络环境不可用。深度思考、联网搜索、图片理解等能力取决于具体厂商和模型：推理模型 / `reasoning_effort` 等参数、原生搜索工具、多模态输入都因厂商接口而异，普通 OpenAI 兼容 Chat Completions 没有统一开关；本项目当前通过模型选择控制思考，搜索需要第三方服务，图片按 `image_url` 发送给支持视觉的模型。API 配置、会话与统计只保存在当前浏览器内存 / localStorage。
+> 发送消息会调用当前激活的 API 配置（OpenAI 兼容 `/chat/completions` 流式接口），未配置时会提示先填写 API 地址与 Key。朗读使用系统 `speechSynthesis` 音色；语音输入已移除，因为 Chrome 的 `SpeechRecognition` 依赖在线语音服务，在部分网络环境不可用。深度思考、联网搜索、图片理解等能力取决于具体厂商和模型：推理模型 / `reasoning_effort` 等参数、原生搜索工具、多模态输入都因厂商接口而异，普通 OpenAI 兼容 Chat Completions 没有统一开关；本项目当前通过模型选择控制思考，搜索需要第三方服务，图片按 `image_url` 发送给支持视觉的模型。API 配置、会话与统计只保存在当前浏览器本地（localStorage / IndexedDB）。
 
 ## 目录
 
@@ -74,7 +74,7 @@ VueChatDome/
 │   ├── composables/          视口与移动端手势
 │   ├── i18n/                 中英文文案
 │   ├── router/               聊天 / 设置路由
-│   ├── services/             聊天 SSE、供应商预设、代理 URL 拼接、更新与离线检查
+│   ├── services/             聊天 SSE、会话 IndexedDB 存储、供应商预设、代理 URL 拼接、更新与离线检查
 │   ├── stores/               设置、会话、草稿、访问次数
 │   ├── styles/               主题变量、全局样式、Markdown / 字号 / 设置样式
 │   ├── utils/                格式化、剪贴板、Markdown、高亮、Mermaid、KaTeX、价格表、token 统计、语音
@@ -123,14 +123,14 @@ VueChatDome/
 -   `session_section_header` 的 `position: sticky` 使用 `z-index: 1`，只用于覆盖滚动中的会话项，不影响弹窗 / 菜单层级
 -   所有带 `AppTooltip` 的图标按钮不再输出原生 `title`，避免浏览器原生提示与 WashUI tooltip 叠加
 -   代理设置支持 `?proxyUrl=` 查询参数、路径段、`{url}` / `{raw}` 模板占位符，逻辑在 `src/services/proxy.js`
--   聊天请求走 OpenAI 兼容的 `/chat/completions`，由 `src/services/chatApi.js` 解析 SSE；思考内容读取 `reasoning_content`；应用语言为中文时会在消息列表最前面加入系统指令，要求思考过程和回答都使用简体中文
+-   聊天请求走 OpenAI 兼容的 `/chat/completions`，由 `src/services/chatApi.js` 解析 SSE；思考内容读取 `reasoning_content`；应用语言为中文时会在消息列表最前面加入系统指令，要求思考过程和回答都使用简体中文；模型返回的 `<｜begin▁of▁sentence｜>` 等控制标记会在流式解析和渲染时清理；若网关把思考内容用 `思考`、`<|think|>` 等标记混在正文里返回，会自动拆分到思考区
 -   WashUI 组件按需导入，`main.js` 只初始化主题；样式使用 `wash-ui` 的 `style.css`
--   HTML 代码预览使用 `CodePreviewPanel`：桌面宽度滑入，聊天正文与预览各占内容区一半，侧栏开合时同步调整；移动端整屏滑入，`iframe` 使用 `sandbox="allow-scripts allow-forms allow-modals"`
+-   HTML 代码预览使用 `CodePreviewPanel`：桌面宽度滑入，聊天正文与预览各占内容区一半，侧栏开合时同步调整；移动端整屏滑入，`iframe` 使用 `sandbox="allow-scripts allow-forms allow-modals"`；HTML 附件直接渲染，其他文本附件以等宽纯文本展示
 -   切换会话或新建对话会调用 `speechSynthesis.cancel()` 停止朗读；朗读前会等待系统语音列表完成加载，男声优先选择 Kangkang / Yunxi 等音色；部分 Windows 的 Kangkang 令牌实际指向 Yaoyao 女声，此时自动降低音调补偿并在音色弹框中提示；音色弹框会显示当前实际使用的系统语音，试听按钮可再次点击停止
 -   OpenCode Go 请求会携带稳定的 `x-opencode-session` 会话 ID，满足其路由与 prompt 缓存要求
 -   API 配置按连接保存，一个 Key 多选模型会拆成多条独立配置；支持自定义 API 地址，模型列表请求同样经过代理；新增按钮位于已保存列表右上角，添加与编辑共用弹框
 -   HTML 代码块使用 `sandbox="allow-scripts allow-forms allow-modals"` 的 iframe，在 `CodePreviewPanel` 中运行，不开放同源权限
--   代码块最大高度通过 `--code-block-max-height` CSS 变量应用，可在设置页调整；滚动区上下各留 8px，避免滚动条压到圆角
+-   代码块最大高度通过 `--code-block-max-height` CSS 变量应用，可在设置页调整；滚动区上下各留 8px，避免滚动条压到圆角；思考过程使用 `--thinking-max-height` 限制展开高度
 -   思考折叠状态保存在对应消息版本的 `thinkingCollapsed` 字段，刷新后保持
 -   token / 缓存统计优先使用接口返回的 `usage`；接口未返回缓存字段时显示“未提供”，不再把未知当成 0 命中。缺失 usage 时按文本长度估算并标记为估算数据
 -   费用按供应商价格表估算：DeepSeek 使用人民币价格，OpenCode Go / OpenAI 使用公开美元价格并按固定汇率折算为人民币；未知模型显示“未提供”
@@ -152,7 +152,7 @@ VueChatDome/
 -   应用直接挂载到 `<body>`，页面根节点不再依赖 `#app`
 -   主题切换时同步重绘 favicon（SVG data URL），标题栏图标跟随主题色
 -   欢迎页品牌渐变使用 SMIL `gradientTransform` 平移形成颜色流动，`prefers-reduced-motion` 下自动停用
--   图片附件在发送时转成 base64 `image_url`，文本文件内容拼接进消息
+-   图片附件在发送时转成 base64 `image_url`，文本文件内容拼接进消息；消息中的图片点击后在应用内全屏预览，不再打开新标签页
 -   移动端 AppDialog 不再传入固定宽度，恢复 WashUI 默认整宽底部弹层
 
 ## API 与数据
@@ -160,9 +160,9 @@ VueChatDome/
 项目不再包含内置演示会话或模拟回复。首次进入是空会话，发送消息前需要在设置 → 连接中配置 API 地址、Key 和模型。
 
 -   API 配置、主题、语言、代理、朗读音色等保存在 `localStorage`（`vue-chat-dome:` 前缀）
--   会话、消息和当前会话 ID 会保存到 `localStorage`（`vue-chat-dome:sessions`、`vue-chat-dome:active-session`），刷新后自动恢复
+-   会话和消息保存到 IndexedDB（数据库 `vue-chat-dome`，`chat` 表中每个会话一条记录，键为会话 ID）；旧版 `localStorage` 会话和早期单条 `sessions` 记录会在首次启动时自动迁移并清理；IndexedDB 不可用时回退到 `localStorage`。刷新 `/chat/:sessionId` 由路由重新定位会话，打开应用根路径不会再自动回到上次对话
 -   首轮回复完成后，用当前模型生成不超过 12 个字的会话标题；中文界面使用中文标题提示，英文界面使用英文标题提示；部分模型要求 `max_completion_tokens` 时自动重试；手动重命名后不再自动覆盖
--   图片附件以 data URL 持久化，单张上限约 1.2MB；超出上限时只保留文件名与文本内容，避免撑爆本地存储
+-   图片附件以 data URL 完整持久化到 IndexedDB，不再受 `localStorage` 容量限制
 -   未发送的草稿仍只保存在内存；历史会话可通过设置页导出 ZIP，导入时与本地记录合并，已有会话保留、缺少的才新增
 
 ## 已知限制
