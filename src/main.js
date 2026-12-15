@@ -51,7 +51,7 @@ const boot = async () => {
     } catch (error) {
         console.warn('[app] 本地会话初始化失败', error)
     }
-    app.mount(document.body)
+    app.mount(document.getElementById('app') ?? document.body)
 
     // 首次渲染很快时浏览器可能来不及绘制加载条，至少保留一小段时间再淡出
     const loader = document.getElementById('app-loading')

@@ -149,7 +149,7 @@ VueChatDome/
 -   会话列表项间距 6px，对话导航项间距 4px；桌面滚动条 10px 并使用更深的滑块颜色，移动端隐藏滚动条
 -   设置页相邻选项使用更淡的 `--dsw-alias-border-l1` 分割线
 -   设置页使用 `scrollbar-gutter: stable`，打开弹框时不会因滚动条出现/消失而抖动
--   应用直接挂载到 `<body>`，页面根节点不再依赖 `#app`
+-   应用挂载到独立的 `#app` 容器，`<Teleport>` 继续挂载到 `<body>`，避免路由切换时与 Teleport 锚点冲突
 -   主题切换时同步重绘 favicon（SVG data URL），标题栏图标跟随主题色
 -   欢迎页品牌渐变使用 SMIL `gradientTransform` 平移形成颜色流动，`prefers-reduced-motion` 下自动停用
 -   图片附件在发送时转成 base64 `image_url`，文本文件内容拼接进消息；消息中的图片点击后在应用内全屏预览，不再打开新标签页
