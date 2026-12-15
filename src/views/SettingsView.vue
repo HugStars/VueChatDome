@@ -310,28 +310,17 @@
             </template>
 
             <template v-else-if="dialog === 'voice'">
-                <AppRadioGroup
+                <AppSelect
                     v-model="voiceValue"
-                    class="settings_radio_group"
-                    direction="vertical"
+                    :label="t('settingsTtsVoice')"
                     :options="voiceOptions"
+                    :placeholder="t('settingsTtsVoiceUnavailable')"
+                    :empty-text="t('settingsTtsVoiceUnavailable')"
+                    :disabled="voiceOptions.length === 0"
+                    size="md"
                     :aria-label="t('settingsTtsVoice')"
                 />
-                <div class="voice_actual">
-                    <span>{{ t('settingsTtsActualVoice') }}</span>
-                    <span class="voice_actual_name">
-                        {{ actualVoiceName || t('settingsTtsVoiceUnavailable') }}
-                    </span>
-                </div>
-                <div
-                    v-if="Settings.state.ttsVoice === 'tide' && voicesLoaded && availableVoices.length > 0 && !hasMaleVoice"
-                    class="voice_warning"
-                >
-                    {{ t('settingsTtsNoMaleVoice') }}
-                </div>
-                <div v-if="isKangkangVoice" class="voice_warning">
-                    {{ t('settingsTtsKangkangHint') }}
-                </div>
+                <p class="voice_hint">{{ t('settingsTtsVoiceHint') }}</p>
                 <div class="voice_tuning">
                     <div class="voice_tuning_row">
                         <div class="voice_tuning_head">
@@ -642,7 +631,13 @@ import { buildProxyUrl, PROXY_SAMPLE_TARGET } from '../services/proxy.js'
 import { checkForUpdate, isOfflineReady } from '../services/update.js'
 import { API_PROVIDERS } from '../services/providers.js'
 import { useVisitsStore } from '../stores/visits.js'
-import { getVoicePitch, isMaleVoice, loadVoices, pickVoice } from '../utils/speech.js'
+import {
+    filterUsableVoices,
+    getVoiceId,
+    getVoicePitch,
+    loadVoices,
+    pickVoice
+} from '../utils/speech.js'
 import { formatSize } from '../utils/format.js'
 
 const APP_VERSION = '0.1.0'
@@ -743,25 +738,38 @@ const ttsRateLabel = computed(() => `${Settings.state.ttsRate.toFixed(1)}x`)
 const ttsPitchLabel = computed(() => `${Settings.state.ttsPitch.toFixed(1)}x`)
 const ttsVolumeLabel = computed(() => `${Math.round(Settings.state.ttsVolume * 100)}%`)
 const availableVoices = ref([])
-const voicesLoaded = ref(false)
 const voicePreviewing = ref(false)
 let voicePreviewToken = 0
-const actualVoice = computed(() => pickVoice(Settings.state.ttsVoice, availableVoices.value))
-const actualVoiceName = computed(() => actualVoice.value?.name ?? '')
-const isKangkangVoice = computed(() => /kangkang/i.test(actualVoiceName.value))
-const hasMaleVoice = computed(() => availableVoices.value.some(
-    (item) => /^zh/i.test(item.lang) && isMaleVoice(item.name)
+let previewStartTimer = null
+
+const clearPreviewStartTimer = () => {
+    clearTimeout(previewStartTimer)
+    previewStartTimer = null
+}
+const actualVoice = computed(() => pickVoice(
+    Settings.state.ttsVoice,
+    availableVoices.value,
+    Settings.state.locale
 ))
 
-/** 读取系统语音列表，供音色弹框展示实际使用的语音 */
+/** 读取系统语音列表，并在保存的音色失效时回退到可用语音 */
 const refreshVoices = async () => {
-    availableVoices.value = await loadVoices(Settings.state.ttsVoice)
-    voicesLoaded.value = true
+    const voices = await loadVoices()
+    availableVoices.value = voices
+    if (voices.length === 0) {
+        return
+    }
+    const voice = pickVoice(Settings.state.ttsVoice, voices, Settings.state.locale)
+    const id = getVoiceId(voice)
+    if (id && id !== Settings.state.ttsVoice) {
+        Settings.setTtsVoice(id)
+    }
 }
 
 /** 停止试听并重置按钮状态 */
 const stopVoicePreview = () => {
     voicePreviewToken += 1
+    clearPreviewStartTimer()
     if (typeof window !== 'undefined' && window.speechSynthesis) {
         window.speechSynthesis.cancel()
     }
@@ -788,13 +796,12 @@ const previewTtsVoice = async () => {
     const token = (voicePreviewToken += 1)
     voicePreviewing.value = true
     window.speechSynthesis.cancel()
-    const voices = await loadVoices(Settings.state.ttsVoice)
+    const voices = await loadVoices()
     if (token !== voicePreviewToken) {
         return
     }
     availableVoices.value = voices
-    voicesLoaded.value = true
-    const voice = pickVoice(Settings.state.ttsVoice, voices)
+    const voice = pickVoice(Settings.state.ttsVoice, voices, Settings.state.locale)
     const instance = new SpeechSynthesisUtterance(t('settingsTtsPreviewText'))
     if (voice) {
         instance.voice = voice
@@ -803,10 +810,16 @@ const previewTtsVoice = async () => {
         instance.lang = Settings.state.locale === 'en-US' ? 'en-US' : 'zh-CN'
     }
     instance.rate = Settings.state.ttsRate
-    instance.pitch = getVoicePitch(Settings.state.ttsVoice, voice, Settings.state.ttsPitch)
+    instance.pitch = getVoicePitch(Settings.state.ttsPitch)
     instance.volume = Settings.state.ttsVolume
+    instance.onstart = () => {
+        if (token === voicePreviewToken) {
+            clearPreviewStartTimer()
+        }
+    }
     instance.onend = () => {
         if (token === voicePreviewToken) {
+            clearPreviewStartTimer()
             voicePreviewing.value = false
         }
     }
@@ -814,12 +827,21 @@ const previewTtsVoice = async () => {
         if (token !== voicePreviewToken) {
             return
         }
+        clearPreviewStartTimer()
         voicePreviewing.value = false
         if (event.error !== 'canceled' && event.error !== 'interrupted') {
             toast.danger(t('ttsFailed'))
         }
     }
     window.speechSynthesis.speak(instance)
+    clearPreviewStartTimer()
+    previewStartTimer = setTimeout(() => {
+        if (token !== voicePreviewToken || !voicePreviewing.value) {
+            return
+        }
+        stopVoicePreview()
+        toast.danger(t('ttsVoiceFailed'))
+    }, 5000)
 }
 const codeBlockValue = computed({
     get: () => {
@@ -896,10 +918,43 @@ const languageOptions = computed(() => [
     { value: 'zh-CN', label: t('settingsLocaleZhCN') },
     { value: 'en-US', label: t('settingsLocaleEnUS') }
 ])
-const voiceOptions = computed(() => [
-    { value: 'stella', label: t('settingsTtsVoiceStella') },
-    { value: 'tide', label: t('settingsTtsVoiceTide') }
-])
+/** 精简系统语音名称，去掉品牌前缀与地区长描述 */
+const formatVoiceLabel = (voice) => {
+    const raw = String(voice.name || '')
+    const base = raw
+        .replace(/^Microsoft\s+/i, '')
+        .replace(/\s+-\s+.*$/, '')
+        .trim() || raw
+    return voice.lang ? `${base} (${voice.lang})` : base
+}
+
+const voiceOptions = computed(() => {
+    const locale = Settings.state.locale
+    const target = /^en/i.test(locale) ? 'en' : 'zh'
+    const list = filterUsableVoices(availableVoices.value)
+        .sort((a, b) => {
+            const aMatch = String(a.lang || '').toLowerCase().startsWith(target) ? 0 : 1
+            const bMatch = String(b.lang || '').toLowerCase().startsWith(target) ? 0 : 1
+            if (aMatch !== bMatch) {
+                return aMatch - bMatch
+            }
+            return String(a.name || '').localeCompare(String(b.name || ''))
+        })
+    const seen = new Set()
+    const options = []
+    for (const voice of list) {
+        const id = getVoiceId(voice)
+        if (seen.has(id)) {
+            continue
+        }
+        seen.add(id)
+        options.push({
+            value: id,
+            label: formatVoiceLabel(voice)
+        })
+    }
+    return options
+})
 const accentOptions = [
     { value: 'blue', label: 'settingsAccentBlue', color: '#3964fe' },
     { value: 'teal', label: 'settingsAccentTeal', color: '#0aa693' },
@@ -939,9 +994,16 @@ const themeLabel = computed(() => {
     const option = themeOptions.find((item) => item.value === Settings.state.themePreference)
     return t(option?.label ?? 'avatarMenuSettingsDialogThemeSelectSystemOption')
 })
-const voiceLabel = computed(() => t(
-    Settings.state.ttsVoice === 'tide' ? 'settingsTtsVoiceTide' : 'settingsTtsVoiceStella'
-))
+const voiceLabel = computed(() => {
+    const voice = actualVoice.value
+    if (voice?.name) {
+        return formatVoiceLabel(voice)
+    }
+    if (Settings.state.ttsVoice) {
+        return Settings.state.ttsVoice
+    }
+    return t('settingsTtsVoiceUnavailable')
+})
 const accentLabel = computed(() => {
     const option = accentOptions.find((item) => item.value === Settings.state.accent)
     return t(option?.label ?? 'settingsAccentBlue')
@@ -1106,6 +1168,7 @@ const refreshStorageEstimate = async () => {
 }
 
 onMounted(() => {
+    refreshVoices()
     if (view.value === 'data') {
         refreshStorageEstimate()
     }
@@ -1680,29 +1743,8 @@ const toggleQuickTheme = () => {
     gap: 2px;
 }
 
-.voice_actual {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-    margin-top: 14px;
-    padding: 10px 12px;
-    border-radius: 12px;
-    background: var(--dsw-alias-interactive-bg-hover);
-    font-size: 12px;
-    line-height: 18px;
-    color: var(--dsw-alias-label-tertiary);
-}
-
-.voice_actual_name {
-    min-width: 0;
-    color: var(--dsw-alias-label-primary);
-    text-align: left;
-    overflow-wrap: anywhere;
-}
-
-.voice_warning {
-    margin-top: 10px;
+.voice_hint {
+    margin: 8px 0 0;
     font-size: 12px;
     line-height: 18px;
     color: var(--dsw-alias-label-secondary);

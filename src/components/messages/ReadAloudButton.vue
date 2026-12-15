@@ -51,14 +51,22 @@ const status = ref('idle')
 const supported = typeof window !== 'undefined' && 'speechSynthesis' in window
 let utterance = null
 let playToken = 0
+let startTimer = null
+
+const clearStartTimer = () => {
+    clearTimeout(startTimer)
+    startTimer = null
+}
 
 const reset = () => {
+    clearStartTimer()
     status.value = 'idle'
     utterance = null
 }
 
 const stop = () => {
     playToken += 1
+    clearStartTimer()
     if (supported) {
         window.speechSynthesis.cancel()
     }
@@ -80,13 +88,13 @@ const play = async (text) => {
     const token = (playToken += 1)
     window.speechSynthesis.cancel()
     status.value = 'loading'
-    const voices = await loadVoices(Settings.state.ttsVoice)
+    const voices = await loadVoices()
     if (token !== playToken) {
         return
     }
 
     const instance = new SpeechSynthesisUtterance(content)
-    const voice = pickVoice(Settings.state.ttsVoice, voices)
+    const voice = pickVoice(Settings.state.ttsVoice, voices, Settings.state.locale)
     if (voice) {
         instance.voice = voice
         instance.lang = voice.lang
@@ -94,10 +102,11 @@ const play = async (text) => {
         instance.lang = Settings.state.locale === 'en-US' ? 'en-US' : 'zh-CN'
     }
     instance.rate = Settings.state.ttsRate
-    instance.pitch = getVoicePitch(Settings.state.ttsVoice, voice, Settings.state.ttsPitch)
+    instance.pitch = getVoicePitch(Settings.state.ttsPitch)
     instance.volume = Settings.state.ttsVolume
     instance.onstart = () => {
         if (utterance === instance) {
+            clearStartTimer()
             status.value = 'playing'
         }
     }
@@ -117,6 +126,14 @@ const play = async (text) => {
     }
     utterance = instance
     window.speechSynthesis.speak(instance)
+    clearStartTimer()
+    startTimer = setTimeout(() => {
+        if (utterance !== instance || status.value !== 'loading') {
+            return
+        }
+        stop()
+        toast.danger(t('ttsVoiceFailed'))
+    }, 5000)
 }
 
 const toggle = () => {

@@ -265,3 +265,9 @@ body[data-ds-dark-theme] {
     }
 }
 
+/* section 下拉选项单行截断 */
+.wa_select_option .wa_select_label {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}

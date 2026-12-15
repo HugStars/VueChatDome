@@ -57,7 +57,11 @@ const initialThemePreference = () => {
     return saved === 'light' || saved === 'dark' ? saved : 'system'
 }
 
-const initialTtsVoice = () => (read(KEYS.ttsVoice) === 'tide' ? 'tide' : 'stella')
+const initialTtsVoice = () => {
+    const saved = read(KEYS.ttsVoice) ?? ''
+    // * 兼容旧版的 stella / tide 音色值，迁移为按系统默认语音选择
+    return saved === 'stella' || saved === 'tide' ? '' : saved
+}
 
 const readNumber = (key, fallback, min, max) => {
     const raw = read(key)
@@ -266,7 +270,7 @@ export const useSettingsStore = () => {
 
     /** 重置朗读音色、语速、音调和音量 */
     const resetTtsSettings = () => {
-        setTtsVoice('stella')
+        setTtsVoice('')
         setTtsRate(1)
         setTtsPitch(1)
         setTtsVolume(1)
