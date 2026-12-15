@@ -91,6 +91,8 @@ export const en = {
     avatarMenuSettingsDialogThemeSelectDarkOption: 'Dark',
     avatarMenuSettingsDialogThemeSelectSystemOption: 'System',
     confirm: 'Confirm',
+  expandMessage: 'Expand',
+  collapseMessage: 'Collapse',
     historyImport: 'Import chat history',
     historyImportConfirm: 'Import',
     historyImportConfirmTitle: 'Import chat history?',

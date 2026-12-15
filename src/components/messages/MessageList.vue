@@ -1,49 +1,51 @@
 <template>
     <div class="message_list">
-        <div
-            ref="scrollRef"
-            class="message_scroll"
-            @scroll.passive="onScroll"
-        >
-            <div ref="contentRef" class="message_column">
-                <div
-                    v-for="(message, index) in messages"
-                    :key="message.id"
-                    class="message_slot"
-                    :data-message-id="message.id"
-                    :style="{ animationDelay: `${Math.min(index * 40, 240)}ms` }"
-                >
-                    <UserMessage
-                        v-if="message.role === 'user'"
-                        :session-id="session.id"
-                        :message="message"
-                        :is-first="index === 0"
-                        :is-last="index === messages.length - 1"
-                        :busy="streaming"
-                    />
-                    <AssistantMessage
-                        v-else
-                        :session-id="session.id"
-                        :message="message"
-                        :is-last="index === messages.length - 1"
-                        :streaming="streaming && index === messages.length - 1"
-                        :busy="streaming"
-                    />
+        <div class="scroll_area">
+            <div
+                ref="scrollRef"
+                class="message_scroll"
+                @scroll.passive="onScroll"
+            >
+                <div ref="contentRef" class="message_column">
+                    <div
+                        v-for="(message, index) in messages"
+                        :key="message.id"
+                        class="message_slot"
+                        :data-message-id="message.id"
+                        :style="{ animationDelay: `${Math.min(index * 40, 240)}ms` }"
+                    >
+                        <UserMessage
+                            v-if="message.role === 'user'"
+                            :session-id="session.id"
+                            :message="message"
+                            :is-first="index === 0"
+                            :is-last="index === messages.length - 1"
+                            :busy="streaming"
+                        />
+                        <AssistantMessage
+                            v-else
+                            :session-id="session.id"
+                            :message="message"
+                            :is-last="index === messages.length - 1"
+                            :streaming="streaming && index === messages.length - 1"
+                            :busy="streaming"
+                        />
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <Transition name="scroll_bottom">
-            <div v-if="!atBottom" class="scroll_bottom_wrap">
-                <IconAction
-                    icon="chevron-down"
-                    :label="t('scrollToBottom')"
-                    size="lg"
-                    :icon-size="20"
-                    @click="jumpToBottom"
-                />
-            </div>
-        </Transition>
+            <Transition name="scroll_bottom">
+                <div v-if="!atBottom" class="scroll_bottom_wrap">
+                    <IconAction
+                        icon="chevron-down"
+                        :label="t('scrollToBottom')"
+                        size="lg"
+                        :icon-size="20"
+                        @click="jumpToBottom"
+                    />
+                </div>
+            </Transition>
+        </div>
 
         <nav v-if="navItems.length > 0" class="message_nav" :aria-label="t('messageNavTitle')">
             <div class="message_nav_title">{{ t('messageNavTitle') }}</div>
@@ -249,13 +251,23 @@ watch(
     position: relative;
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     flex: 1;
     min-height: 0;
     overflow: hidden;
     container-type: inline-size;
 }
 
+.scroll_area {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
 .message_scroll {
+    flex: 1;
+    min-width: 0;
     min-height: 0;
     overflow-y: auto;
     scrollbar-gutter: stable both-edges;
@@ -455,6 +467,11 @@ watch(
 }
 
 @media not all and (min-width: 768px) {
+    /* 相对消息滚动区定位，避免与吸附在滚动区底部的操作行重叠 */
+    .scroll_area {
+        position: relative;
+    }
+
     .message_column {
         max-width: calc(100% - 32px);
         padding-bottom: 12px;
@@ -462,7 +479,7 @@ watch(
 
     .scroll_bottom_wrap {
         right: 16px;
-        bottom: 100px;
+        bottom: 48px;
     }
 }
 

@@ -89,6 +89,8 @@ export const zh = {
     avatarMenuSettingsDialogThemeSelectDarkOption: '深色',
     avatarMenuSettingsDialogThemeSelectSystemOption: '跟随系统',
     confirm: '确定',
+  expandMessage: '展开',
+  collapseMessage: '收起',
     historyImport: '导入历史对话',
     historyImportConfirm: '确认导入',
     historyImportConfirmTitle: '确认导入历史对话？',
